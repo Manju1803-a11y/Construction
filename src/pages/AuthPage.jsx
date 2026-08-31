@@ -329,6 +329,26 @@ export function AuthPage({ onAuthSuccess }) {
                     <span className="text-[10px] text-gray-600 font-semibold">Homeowner Profile</span>
                   </button>
                 </div>
+                
+                {/* Website Owner / Admin Login */}
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginIdentifier('admin@buildiqo.ai');
+                      setLoginPassword('admin123');
+                      const res = login('admin@buildiqo.ai', 'admin123');
+                      if (res.success && onAuthSuccess) onAuthSuccess(res.user);
+                    }}
+                    className="w-full p-2.5 rounded-xl border border-blue-300 bg-blue-50 hover:bg-blue-100 text-left transition-colors flex items-center justify-between"
+                  >
+                    <div>
+                      <span className="text-xs font-black text-blue-950 block">🔑 Website Owner / Admin Login</span>
+                      <span className="text-[10px] text-blue-700 font-bold">admin@buildiqo.ai (View Customer Leads & Requirements)</span>
+                    </div>
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-600 text-white">Owner Portal</span>
+                  </button>
+                </div>
               </div>
 
             </form>

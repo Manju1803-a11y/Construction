@@ -7,15 +7,15 @@ const STORAGE_KEY_SAVED = 'buildiqo_ai_saved_list';
 const STORAGE_KEY_SETTINGS = 'buildiqo_ai_user_settings';
 const STORAGE_KEY_AUTH = 'buildiqo_ai_auth_user';
 const STORAGE_KEY_USERS = 'buildiqo_ai_registered_users';
+const STORAGE_KEY_LEADS = 'buildiqo_ai_customer_leads';
+const STORAGE_KEY_SUB = 'buildiqo_ai_active_subscription';
 
 export function getInitialState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_ACTIVE);
-    if (saved) {
-      return JSON.parse(saved);
-    }
+    if (saved) return JSON.parse(saved);
   } catch (e) {
-    console.error('Error loading active project from storage:', e);
+    console.error('Error loading active project:', e);
   }
   return INITIAL_PROJECT_STATE;
 }
@@ -64,12 +64,22 @@ export function getRegisteredUsers() {
   }
   return [
     {
+      id: 'usr_owner',
+      name: 'Raja (Platform Owner)',
+      email: 'admin@buildiqo.ai',
+      phone: '+91 99000 11223',
+      role: 'Platform Owner & Super Admin',
+      password: 'admin123',
+      isAdmin: true
+    },
+    {
       id: 'usr_demo_1',
       name: 'Ar. Rahul Sharma',
       email: 'rahul.architect@buildiqo.ai',
       phone: '+91 98765 43210',
       role: 'Architect / Structural Designer',
-      password: 'password123'
+      password: 'password123',
+      isAdmin: false
     },
     {
       id: 'usr_demo_2',
@@ -77,9 +87,83 @@ export function getRegisteredUsers() {
       email: 'priya.patel@gmail.com',
       phone: '+91 98123 45678',
       role: 'Homeowner / Individual Builder',
-      password: 'password123'
+      password: 'password123',
+      isAdmin: false
     }
   ];
+}
+
+export function getInitialLeads() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_LEADS);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {
+    console.error('Error reading leads:', e);
+  }
+  return [
+    {
+      id: 'lead_101',
+      customerName: 'Rajesh Kumar',
+      email: 'rajesh.k@gmail.com',
+      phone: '+91 98450 12345',
+      projectTitle: 'Greenwood Villa G+1',
+      city: 'Bengaluru (Karnataka)',
+      plotDimensions: '30 × 50 ft (1,500 sq.ft)',
+      builtupArea: 2450,
+      tier: 'Luxury Package',
+      estimatedBudget: 9850000,
+      pdfDownloaded: true,
+      status: 'New Inquiry',
+      submittedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+      notes: 'Customer downloaded formal BOQ report. Interested in turnkey civil contract with structural warranty.'
+    },
+    {
+      id: 'lead_102',
+      customerName: 'Vikram & Ananya Sen',
+      email: 'vikram.sen@outlook.com',
+      phone: '+91 97312 88990',
+      projectTitle: 'Whitefield Duplex Residence',
+      city: 'Bengaluru (Karnataka)',
+      plotDimensions: '40 × 60 ft (2,400 sq.ft)',
+      builtupArea: 3200,
+      tier: 'Premium Package',
+      estimatedBudget: 12500000,
+      pdfDownloaded: true,
+      status: 'Contacted',
+      submittedAt: new Date(Date.now() - 3600000 * 18).toISOString(),
+      notes: 'Requires AAC block masonry and Saint-Gobain glazing. Site excavation planned for next month.'
+    },
+    {
+      id: 'lead_103',
+      customerName: 'Sneha Deshmukh',
+      email: 'sneha.deshmukh@gmail.com',
+      phone: '+91 98220 44556',
+      projectTitle: 'Pune Modern Townhouse',
+      city: 'Pune (Maharashtra)',
+      plotDimensions: '30 × 40 ft (1,200 sq.ft)',
+      builtupArea: 1900,
+      tier: 'Standard Package',
+      estimatedBudget: 4650000,
+      pdfDownloaded: true,
+      status: 'Quote Sent',
+      submittedAt: new Date(Date.now() - 3600000 * 42).toISOString(),
+      notes: 'Customer looking for verified contractor tenders matching Buildiqo BOQ schedule.'
+    }
+  ];
+}
+
+export function getActiveSubscription() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_SUB);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {
+    planId: 'free',
+    name: 'Starter Plan',
+    billingCycle: 'monthly',
+    status: 'active',
+    renewsAt: 'Never (Free Forever)'
+  };
 }
 
 // Global reactive state
@@ -88,6 +172,8 @@ let globalSaved = getSavedProjects();
 let globalSettings = getSettings();
 let globalAuth = getAuthUser();
 let globalUsers = getRegisteredUsers();
+let globalLeads = getInitialLeads();
+let globalSub = getActiveSubscription();
 let listeners = [];
 
 function notify() {
@@ -96,7 +182,9 @@ function notify() {
     saved: globalSaved, 
     settings: globalSettings,
     auth: globalAuth,
-    users: globalUsers
+    users: globalUsers,
+    leads: globalLeads,
+    subscription: globalSub
   }));
   try {
     localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(globalState));
@@ -108,6 +196,8 @@ function notify() {
       localStorage.removeItem(STORAGE_KEY_AUTH);
     }
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(globalUsers));
+    localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(globalLeads));
+    localStorage.setItem(STORAGE_KEY_SUB, JSON.stringify(globalSub));
   } catch (e) {
     console.error('Storage write error:', e);
   }
@@ -142,6 +232,22 @@ export function useEstimateStore() {
 
   // Auth Methods
   const login = (emailOrPhone, password) => {
+    // Check owner / admin
+    if ((emailOrPhone.toLowerCase() === 'admin@buildiqo.ai' || emailOrPhone.toLowerCase() === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'admin' || password === 'password123')) {
+      const ownerUser = {
+        id: 'usr_owner',
+        name: 'Raja (Platform Owner)',
+        email: 'admin@buildiqo.ai',
+        phone: '+91 99000 11223',
+        role: 'Platform Owner & Super Admin',
+        avatar: 'AD',
+        isAdmin: true
+      };
+      globalAuth = ownerUser;
+      notify();
+      return { success: true, user: ownerUser };
+    }
+
     const user = globalUsers.find(
       u => (u.email.toLowerCase() === emailOrPhone.toLowerCase() || u.phone === emailOrPhone) && u.password === password
     );
@@ -153,14 +259,15 @@ export function useEstimateStore() {
         email: user.email,
         phone: user.phone,
         role: user.role,
-        avatar: user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+        avatar: user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
+        isAdmin: !!user.isAdmin
       };
       globalAuth = authUser;
       notify();
       return { success: true, user: authUser };
     }
 
-    // Allow demo password fallback for quick testing
+    // Fallback demo logins
     if (password === 'password123' || password === 'admin' || password === 'demo') {
       const fallbackUser = {
         id: `usr_${Date.now()}`,
@@ -168,14 +275,15 @@ export function useEstimateStore() {
         email: emailOrPhone.includes('@') ? emailOrPhone : `${emailOrPhone}@buildiqo.ai`,
         phone: '+91 98765 00000',
         role: 'Homeowner / Builder',
-        avatar: 'BU'
+        avatar: 'BU',
+        isAdmin: false
       };
       globalAuth = fallbackUser;
       notify();
       return { success: true, user: fallbackUser };
     }
 
-    return { success: false, error: 'Invalid email/phone or password. (Hint: Use password123 or click Quick Demo Login)' };
+    return { success: false, error: 'Invalid email/phone or password. (Hint: Use password123 or admin123)' };
   };
 
   const register = (userData) => {
@@ -191,7 +299,8 @@ export function useEstimateStore() {
       phone: userData.phone || '+91 99999 88888',
       role: userData.role || 'Homeowner / Individual Builder',
       password: userData.password,
-      avatar: userData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+      avatar: userData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
+      isAdmin: false
     };
 
     globalUsers = [...globalUsers, newUser];
@@ -201,7 +310,8 @@ export function useEstimateStore() {
       email: newUser.email,
       phone: newUser.phone,
       role: newUser.role,
-      avatar: newUser.avatar
+      avatar: newUser.avatar,
+      isAdmin: false
     };
     notify();
     return { success: true, user: globalAuth };
@@ -215,7 +325,8 @@ export function useEstimateStore() {
       phone: '+91 Guest',
       role: 'Guest / Explorer',
       avatar: 'GB',
-      isGuest: true
+      isGuest: true,
+      isAdmin: false
     };
     globalAuth = guestUser;
     notify();
@@ -224,6 +335,57 @@ export function useEstimateStore() {
 
   const logout = () => {
     globalAuth = null;
+    notify();
+  };
+
+  // Lead / Customer Requirement capture on PDF download or Inquiry submission
+  const captureCustomerLead = (leadData = {}) => {
+    const newLead = {
+      id: `lead_${Date.now().toString().slice(-6)}`,
+      customerName: leadData.name || globalAuth?.name || 'Customer (' + (globalState.projectName || 'New Project') + ')',
+      email: leadData.email || globalAuth?.email || 'customer@buildiqo.ai',
+      phone: leadData.phone || globalAuth?.phone || '+91 98' + Math.floor(10000000 + Math.random() * 90000000),
+      projectTitle: globalState.projectName || 'My Dream Residence',
+      city: estimation.city?.name || 'Bengaluru',
+      plotDimensions: `${globalState.plotWidth} × ${globalState.plotLength} ft (${globalState.plotWidth * globalState.plotLength} sq.ft)`,
+      builtupArea: estimation.totalBuiltupArea,
+      tier: (globalState.tier || 'standard').toUpperCase() + ' PACKAGE',
+      estimatedBudget: estimation.grandTotalCost,
+      pdfDownloaded: true,
+      status: 'New Inquiry',
+      submittedAt: new Date().toISOString(),
+      notes: leadData.notes || 'Customer downloaded formal QS BOQ PDF Report.'
+    };
+
+    globalLeads = [newLead, ...globalLeads];
+    notify();
+    return newLead;
+  };
+
+  const updateLeadStatus = (leadId, newStatus) => {
+    globalLeads = globalLeads.map(l => l.id === leadId ? { ...l, status: newStatus } : l);
+    notify();
+  };
+
+  const deleteLead = (leadId) => {
+    globalLeads = globalLeads.filter(l => l.id !== leadId);
+    notify();
+  };
+
+  // Subscription methods
+  const updateSubscription = (planId, billingCycle = 'yearly') => {
+    const planNames = {
+      free: 'Starter Plan',
+      pro: 'Professional (Architect / QS)',
+      enterprise: 'Enterprise Contractor Suite'
+    };
+    globalSub = {
+      planId,
+      name: planNames[planId] || 'Professional Plan',
+      billingCycle,
+      status: 'active',
+      renewsAt: billingCycle === 'yearly' ? 'August 31, 2027' : 'September 30, 2026'
+    };
     notify();
   };
 
@@ -287,6 +449,8 @@ export function useEstimateStore() {
     settings: globalSettings,
     currentUser: globalAuth,
     registeredUsers: globalUsers,
+    leads: globalLeads,
+    subscription: globalSub,
     estimation,
     updateState,
     updateSettings,
@@ -294,6 +458,10 @@ export function useEstimateStore() {
     register,
     loginAsGuest,
     logout,
+    captureCustomerLead,
+    updateLeadStatus,
+    deleteLead,
+    updateSubscription,
     saveCurrentProject,
     loadProject,
     deleteProject,

@@ -18,7 +18,7 @@ import {
 import { formatCurrency, formatNumber, useEstimateStore } from '../../store/useEstimateStore';
 
 export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep }) {
-  const { saveCurrentProject } = useEstimateStore();
+  const { saveCurrentProject, captureCustomerLead, currentUser } = useEstimateStore();
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -29,6 +29,15 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
   };
 
   const handlePrint = () => {
+    // Automatically capture customer requirement lead in the Website Owner inbox
+    try {
+      captureCustomerLead({
+        name: currentUser?.name || state.projectName + ' Homeowner',
+        email: currentUser?.email || 'customer@buildiqo.ai',
+        phone: currentUser?.phone || '+91 98765 43210',
+        notes: 'Customer generated and downloaded formal IS 456 BOQ PDF Report.'
+      });
+    } catch (e) {}
     window.print();
   };
 

@@ -9,6 +9,8 @@ import { DashboardPage } from './pages/DashboardPage';
 import { AdminPage } from './pages/AdminPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ReportPage } from './pages/ReportPage';
+import { PricingPage } from './pages/PricingPage';
+import { AdminLeadsPage } from './pages/AdminLeadsPage';
 import { AuthPage } from './pages/AuthPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { useEstimateStore } from './store/useEstimateStore';
@@ -61,7 +63,9 @@ export function App() {
         {currentRoute === 'admin' && <AdminPage setRoute={setRoute} />}
         {currentRoute === 'settings' && <SettingsPage setRoute={setRoute} />}
         {currentRoute === 'report' && <ReportPage setRoute={setRoute} onOpenSavedModal={() => setIsSavedModalOpen(true)} />}
-        {!['home', 'planner', 'dashboard', 'admin', 'settings', 'report'].includes(currentRoute) && (
+        {currentRoute === 'pricing' && <PricingPage setRoute={setRoute} />}
+        {currentRoute === 'leads' && <AdminLeadsPage setRoute={setRoute} />}
+        {!['home', 'planner', 'dashboard', 'admin', 'settings', 'report', 'pricing', 'leads'].includes(currentRoute) && (
           <NotFoundPage setRoute={setRoute} />
         )}
       </main>

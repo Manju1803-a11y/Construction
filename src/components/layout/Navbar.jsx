@@ -10,6 +10,8 @@ import {
   X,
   Building2,
   HardHat,
+  Crown,
+  Inbox,
   User,
   LogOut,
   ChevronDown
@@ -96,6 +98,17 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
               )}
             </button>
             <button
+              onClick={() => setRoute('pricing')}
+              className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
+                currentRoute === 'pricing' 
+                  ? 'bg-blue-50 text-blue-700 font-extrabold shadow-xs' 
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <Crown className="w-4 h-4 text-blue-600" />
+              <span>Pricing</span>
+            </button>
+            <button
               onClick={() => setRoute('admin')}
               className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
                 currentRoute === 'admin' 
@@ -104,8 +117,21 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
               }`}
             >
               <Sliders className="w-4 h-4" />
-              <span>Rates & Benchmarks</span>
+              <span>Rates</span>
             </button>
+            {currentUser?.isAdmin && (
+              <button
+                onClick={() => setRoute('leads')}
+                className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
+                  currentRoute === 'leads' 
+                    ? 'bg-amber-400 text-slate-950 font-black shadow-sm' 
+                    : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                }`}
+              >
+                <Inbox className="w-4 h-4" />
+                <span>Customer Leads</span>
+              </button>
+            )}
             <button
               onClick={() => setRoute('settings')}
               className={`px-3 py-2 rounded-xl text-sm font-bold transition-all ${
