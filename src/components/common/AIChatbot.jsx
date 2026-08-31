@@ -242,7 +242,7 @@ export function AIChatbot({ onNavigateRoute }) {
     <>
       {/* Floating Chat Trigger Button (Bottom-Right) */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 animate-bounce-subtle">
+        <div className="fixed bottom-24 sm:bottom-28 right-6 z-50 animate-bounce-subtle no-print">
           <button
             onClick={() => setIsOpen(true)}
             className="group flex items-center space-x-2.5 px-4 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-2xl hover:shadow-blue-500/40 transition-all transform hover:scale-105 border-2 border-white"
@@ -260,7 +260,7 @@ export function AIChatbot({ onNavigateRoute }) {
       {/* Expandable Chat Window */}
       {isOpen && (
         <div 
-          className={`fixed z-50 bg-white rounded-3xl border border-blue-200 shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${
+          className={`fixed z-50 bg-white rounded-3xl border border-blue-200 shadow-2xl flex flex-col overflow-hidden transition-all duration-300 no-print ${
             isExpanded 
               ? 'bottom-4 right-4 left-4 top-20 sm:left-auto sm:top-auto sm:w-[620px] sm:h-[680px]' 
               : 'bottom-6 right-6 w-[92vw] sm:w-[410px] h-[540px]'

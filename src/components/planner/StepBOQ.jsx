@@ -228,12 +228,12 @@ export function StepBOQ({ state, updateState, estimation, onNavigateStep }) {
               {isExpanded && (
                 <div className="overflow-x-auto border-t border-slate-200">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-100/60/70 text-gray-600 font-bold border-b border-slate-200">
+                    <thead className="bg-slate-100 text-gray-600 font-bold border-b border-slate-200">
                       <tr>
                         <th className="py-3 px-4">Item & Material Spec</th>
                         <th className="py-3 px-4 text-right">Quantity</th>
                         <th className="py-3 px-4 text-right">Unit</th>
-                        <th className="py-3 px-4 text-right">Material</th>
+                        <th className="py-3 px-4 text-right">Cost</th>
                         <th className="py-3 px-4 text-right">Labor</th>
                         <th className="py-3 px-4 text-right">Total Amount</th>
                         <th className="py-3 px-4 text-center">Action</th>

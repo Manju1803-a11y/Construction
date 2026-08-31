@@ -33,7 +33,7 @@
     background: #ffffff !important;
     color: #000000 !important;
   }
-  .no-print {
+  header, nav, footer, .no-print {
     display: none !important;
   }
   .print-only {
