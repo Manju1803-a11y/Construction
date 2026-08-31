@@ -233,7 +233,7 @@ export function useEstimateStore() {
   // Auth Methods
   const login = (emailOrPhone, password) => {
     // Check owner / admin
-    if ((emailOrPhone.toLowerCase() === 'admin@buildiqo.ai' || emailOrPhone.toLowerCase() === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'admin' || password === 'password123')) {
+    if ((emailOrPhone.toLowerCase() === 'admin@buildiqo.ai' || emailOrPhone.toLowerCase() === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'BuildiqoAdmin@2026#' || password === 'admin')) {
       const ownerUser = {
         id: 'usr_owner',
         name: 'Raja (Platform Owner)',
