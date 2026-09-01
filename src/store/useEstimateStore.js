@@ -404,9 +404,10 @@ export function useEstimateStore() {
   // Subscription methods
   const updateSubscription = (planId, billingCycle = 'yearly') => {
     const planNames = {
-      free: 'Starter Plan (Free Forever)',
-      pro: 'Professional QS & Architect Suite',
-      enterprise: 'Enterprise Contractor Suite'
+      free: 'FREE Plan (₹0/mo)',
+      pro: 'Professional Plan (₹4,999/mo)',
+      pro_ai: 'Pro AI Plan (₹8,999/mo)',
+      enterprise: 'Enterprise Plan'
     };
     globalSub = {
       planId,

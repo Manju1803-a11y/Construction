@@ -50,26 +50,22 @@ export function App() {
     );
   }
 
-  // Gating condition: If customer has NOT yet selected/confirmed a subscription in this session, show Pricing page
-  const isSubscriptionMandatory = !currentUser.isAdmin && !subscription?.isPlanConfirmed && currentRoute !== 'pricing';
+  // Gating condition: If customer has NOT yet selected/confirmed a subscription in this session, show ONLY Pricing page (no navbar)
+  const isSubscriptionMandatory = !currentUser.isAdmin && !subscription?.isPlanConfirmed;
   const effectiveRoute = isSubscriptionMandatory ? 'pricing' : currentRoute;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-600 selection:text-white">
       
-      {/* Navigation Header with Dropdown Modules */}
-      <Navbar 
-        currentRoute={effectiveRoute} 
-        setRoute={(newRoute) => {
-          if (isSubscriptionMandatory && newRoute !== 'pricing') {
-            setRoute('pricing');
-          } else {
-            setRoute(newRoute);
-          }
-        }} 
-        onOpenSavedModal={() => setIsSavedModalOpen(true)}
-        onOpenAuthModal={() => setForceAuthScreen(true)}
-      />
+      {/* Navigation Header: ONLY show after customer selects subscription plan (Hidden during mandatory onboarding) */}
+      {!isSubscriptionMandatory && (
+        <Navbar 
+          currentRoute={effectiveRoute} 
+          setRoute={setRoute} 
+          onOpenSavedModal={() => setIsSavedModalOpen(true)}
+          onOpenAuthModal={() => setForceAuthScreen(true)}
+        />
+      )}
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
@@ -79,7 +75,7 @@ export function App() {
         {effectiveRoute === 'admin' && <AdminPage setRoute={setRoute} />}
         {effectiveRoute === 'settings' && <SettingsPage setRoute={setRoute} />}
         {effectiveRoute === 'report' && <ReportPage setRoute={setRoute} onOpenSavedModal={() => setIsSavedModalOpen(true)} />}
-        {effectiveRoute === 'pricing' && <PricingPage setRoute={setRoute} isMandatoryGate={isSubscriptionMandatory || !subscription?.isPlanConfirmed} />}
+        {effectiveRoute === 'pricing' && <PricingPage setRoute={setRoute} isMandatoryGate={isSubscriptionMandatory} />}
         {effectiveRoute === 'leads' && <AdminLeadsPage setRoute={setRoute} />}
         {!['home', 'planner', 'dashboard', 'admin', 'settings', 'report', 'pricing', 'leads'].includes(effectiveRoute) && (
           <NotFoundPage setRoute={setRoute} />
@@ -87,10 +83,10 @@ export function App() {
       </main>
 
       {/* Footer */}
-      <Footer setRoute={setRoute} />
+      {!isSubscriptionMandatory && <Footer setRoute={setRoute} />}
 
-      {/* AI Construction & Cost Chatbot Assistant */}
-      <AIChatbot onNavigateRoute={setRoute} />
+      {/* AI Construction & Cost Chatbot Assistant (Hidden during onboarding) */}
+      {!isSubscriptionMandatory && <AIChatbot onNavigateRoute={setRoute} />}
 
       {/* Saved Estimations Modal */}
       <SavedEstimatesModal
