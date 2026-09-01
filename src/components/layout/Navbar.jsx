@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Calculator, 
   FolderKanban, 
@@ -14,14 +14,44 @@ import {
   Inbox,
   User,
   LogOut,
-  ChevronDown
+  ChevronDown,
+  Layers,
+  Sparkles,
+  FileSpreadsheet,
+  Box,
+  FileCheck2,
+  Home,
+  CheckCircle2
 } from 'lucide-react';
 import { useEstimateStore, formatCurrency } from '../../store/useEstimateStore';
 
 export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthModal }) {
-  const { savedProjects, estimation, resetToNewProject, currentUser, logout } = useEstimateStore();
+  const { savedProjects, estimation, resetToNewProject, currentUser, logout, subscription } = useEstimateStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [planningDropdownOpen, setPlanningDropdownOpen] = useState(false);
+  const [managementDropdownOpen, setManagementDropdownOpen] = useState(false);
+
+  const planningRef = useRef(null);
+  const managementRef = useRef(null);
+  const userRef = useRef(null);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (planningRef.current && !planningRef.current.contains(e.target)) {
+        setPlanningDropdownOpen(false);
+      }
+      if (managementRef.current && !managementRef.current.contains(e.target)) {
+        setManagementDropdownOpen(false);
+      }
+      if (userRef.current && !userRef.current.contains(e.target)) {
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleStartNew = () => {
     resetToNewProject();
@@ -46,7 +76,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             onClick={() => setRoute('home')}
             className="flex items-center space-x-3 cursor-pointer group shrink-0"
           >
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:bg-blue-700 transition-all">
+            <div className="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:bg-blue-700 transition-all">
               <Building2 className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -58,11 +88,13 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             </div>
           </div>
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center space-x-1">
+          {/* Desktop Nav Links organized as Modern Dropdown Sections */}
+          <nav className="hidden md:flex items-center space-x-2">
+            
+            {/* 1. Overview */}
             <button
               onClick={() => setRoute('home')}
-              className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 currentRoute === 'home' 
                   ? 'bg-blue-50 text-blue-700 font-extrabold shadow-xs' 
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -70,79 +102,192 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             >
               Overview
             </button>
-            <button
-              onClick={() => setRoute('planner')}
-              className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
-                currentRoute === 'planner' 
-                  ? 'bg-blue-600 text-white shadow-sm' 
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <Calculator className="w-4 h-4" />
-              <span>Cost Planner</span>
-            </button>
-            <button
-              onClick={() => setRoute('dashboard')}
-              className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
-                currentRoute === 'dashboard' 
-                  ? 'bg-blue-50 text-blue-700 font-extrabold shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <FolderKanban className="w-4 h-4" />
-              <span>Saved Projects</span>
-              {savedProjects.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[11px] font-black bg-blue-200 text-blue-900">
-                  {savedProjects.length}
-                </span>
+
+            {/* 2. Planning Modules Dropdown */}
+            <div className="relative" ref={planningRef}>
+              <button
+                onClick={() => {
+                  setPlanningDropdownOpen(!planningDropdownOpen);
+                  setManagementDropdownOpen(false);
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                  currentRoute === 'planner' || planningDropdownOpen
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                <span>Planning Modules</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${planningDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {planningDropdownOpen && (
+                <div className="absolute left-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl py-2 z-50 animate-fadeIn text-left">
+                  <div className="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                    Interactive Engineering Steps
+                  </div>
+                  
+                  <button
+                    onClick={() => { setRoute('planner'); setPlanningDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <Calculator className="w-4 h-4 text-blue-600" />
+                    <div>
+                      <span className="block font-black">Cost Calculator Workspace</span>
+                      <span className="text-[10px] text-slate-500 font-normal">Plot dimensions & structure setup</span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('planner'); setPlanningDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <Layers className="w-4 h-4 text-blue-600" />
+                    <div>
+                      <span className="block font-black">Floor Space & Room Layout</span>
+                      <span className="text-[10px] text-slate-500 font-normal">Carpet & built-up area config</span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('planner'); setPlanningDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4 text-blue-600" />
+                    <div>
+                      <span className="block font-black">Material Specifications</span>
+                      <span className="text-[10px] text-slate-500 font-normal">Steel, cement, bricks & tiles</span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('planner'); setPlanningDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-blue-600" />
+                    <div>
+                      <span className="block font-black">Itemized BOQ Takeoff</span>
+                      <span className="text-[10px] text-slate-500 font-normal">Trade labor & material cost schedule</span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('planner'); setPlanningDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <Box className="w-4 h-4 text-blue-600" />
+                    <div>
+                      <span className="block font-black">3D Orbit & Top Plan View</span>
+                      <span className="text-[10px] text-slate-500 font-normal">6-Phase construction timelapse</span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('planner'); setPlanningDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <FileCheck2 className="w-4 h-4 text-blue-600" />
+                    <div>
+                      <span className="block font-black">QS Audit Summary Report</span>
+                      <span className="text-[10px] text-slate-500 font-normal">Formal print & export schedule</span>
+                    </div>
+                  </button>
+
+                </div>
               )}
-            </button>
+            </div>
+
+            {/* 3. Management & Benchmarks Dropdown */}
+            <div className="relative" ref={managementRef}>
+              <button
+                onClick={() => {
+                  setManagementDropdownOpen(!managementDropdownOpen);
+                  setPlanningDropdownOpen(false);
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                  ['dashboard', 'pricing', 'admin', 'settings', 'leads'].includes(currentRoute)
+                    ? 'bg-blue-50 text-blue-700 font-extrabold shadow-xs'
+                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <FolderKanban className="w-3.5 h-3.5" />
+                <span>Projects & Tools</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${managementDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {managementDropdownOpen && (
+                <div className="absolute left-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl py-2 z-50 animate-fadeIn text-left">
+                  <div className="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                    Project Management & Pricing
+                  </div>
+
+                  <button
+                    onClick={() => { setRoute('dashboard'); setManagementDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center justify-between transition-colors"
+                  >
+                    <div className="flex items-center space-x-2.5">
+                      <FolderKanban className="w-4 h-4 text-blue-600" />
+                      <span>Saved Estimations</span>
+                    </div>
+                    {savedProjects.length > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-blue-100 text-blue-900">
+                        {savedProjects.length}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('pricing'); setManagementDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <Crown className="w-4 h-4 text-amber-500" />
+                    <span>Subscription Plans & Pricing</span>
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('admin'); setManagementDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <Sliders className="w-4 h-4 text-blue-600" />
+                    <span>Regional Multipliers & Rates</span>
+                  </button>
+
+                  <button
+                    onClick={() => { setRoute('settings'); setManagementDropdownOpen(false); }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center space-x-2.5 transition-colors"
+                  >
+                    <Settings className="w-4 h-4 text-slate-500" />
+                    <span>Currency & Unit Settings</span>
+                  </button>
+
+                  {currentUser?.isAdmin && (
+                    <div className="pt-1 mt-1 border-t border-slate-100">
+                      <button
+                        onClick={() => { setRoute('leads'); setManagementDropdownOpen(false); }}
+                        className="w-full px-3.5 py-2 text-left text-xs font-black text-amber-950 bg-amber-100/70 hover:bg-amber-200 flex items-center space-x-2.5 transition-colors"
+                      >
+                        <Inbox className="w-4 h-4 text-amber-800" />
+                        <span>Customer Leads Inbox (Admin)</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 4. Pricing Direct Tab */}
             <button
               onClick={() => setRoute('pricing')}
-              className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
                 currentRoute === 'pricing' 
                   ? 'bg-blue-50 text-blue-700 font-extrabold shadow-xs' 
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <Crown className="w-4 h-4 text-blue-600" />
+              <Crown className="w-3.5 h-3.5 text-blue-600" />
               <span>Pricing</span>
             </button>
-            <button
-              onClick={() => setRoute('admin')}
-              className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
-                currentRoute === 'admin' 
-                  ? 'bg-blue-50 text-blue-700 font-extrabold shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <Sliders className="w-4 h-4" />
-              <span>Rates</span>
-            </button>
-            {currentUser?.isAdmin && (
-              <button
-                onClick={() => setRoute('leads')}
-                className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all flex items-center space-x-1.5 ${
-                  currentRoute === 'leads' 
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-sm' 
-                    : 'bg-amber-100 text-amber-900 hover:bg-amber-200'
-                }`}
-              >
-                <Inbox className="w-4 h-4" />
-                <span>Customer Leads</span>
-              </button>
-            )}
-            <button
-              onClick={() => setRoute('settings')}
-              className={`px-3 py-2 rounded-xl text-sm font-bold transition-all ${
-                currentRoute === 'settings' 
-                  ? 'bg-blue-50 text-blue-700 font-extrabold shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-              title="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
+
           </nav>
 
           {/* Right Action buttons */}
@@ -172,7 +317,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
 
             {/* User Profile Dropdown */}
             {currentUser ? (
-              <div className="relative">
+              <div className="relative" ref={userRef}>
                 <button
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className="flex items-center space-x-2 pl-2 pr-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors shadow-2xs"
@@ -181,30 +326,42 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
                     {currentUser.avatar || 'U'}
                   </div>
                   <div className="text-left hidden lg:block">
-                    <span className="text-xs font-extrabold text-slate-900 block leading-tight truncate max-w-[110px]">
+                    <span className="text-xs font-extrabold text-slate-900 block leading-tight truncate max-w-[120px]">
                       {currentUser.name}
                     </span>
-                    <span className="text-[10px] text-slate-500 block leading-tight">
-                      {currentUser.role ? currentUser.role.split(' / ')[0] : 'Member'}
+                    <span className="text-[10px] text-slate-500 block leading-tight truncate max-w-[120px]">
+                      {currentUser.firmName || (currentUser.role ? currentUser.role.split(' / ')[0] : 'Member')}
                     </span>
                   </div>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
                 </button>
 
                 {userDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50 animate-fadeIn">
+                  <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50 animate-fadeIn text-left">
                     <div className="px-4 py-2 border-b border-slate-100">
                       <span className="text-xs font-bold text-slate-900 block truncate">{currentUser.name}</span>
+                      {currentUser.firmName && (
+                        <span className="text-[11px] text-blue-700 font-extrabold block truncate">
+                          🏢 {currentUser.firmName}
+                        </span>
+                      )}
                       <span className="text-[11px] text-slate-500 block truncate">{currentUser.email}</span>
-                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 mt-1 inline-block">
-                        {currentUser.role}
-                      </span>
+                      <div className="mt-1 flex items-center space-x-1">
+                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">
+                          {currentUser.role}
+                        </span>
+                        {subscription && (
+                          <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
+                            {subscription.planId.toUpperCase()}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     {currentUser.isAdmin && (
                       <button
                         onClick={() => { setRoute('leads'); setUserDropdownOpen(false); }}
-                        className="w-full px-4 py-2.5 text-left text-xs font-black text-amber-950 bg-amber-100/80 hover:bg-amber-200 flex items-center space-x-2 border-b border-amber-300"
+                        className="w-full px-4 py-2 text-left text-xs font-black text-amber-950 bg-amber-100/80 hover:bg-amber-200 flex items-center space-x-2 border-b border-amber-300"
                       >
                         <Inbox className="w-4 h-4 text-amber-700" />
                         <span>Customer Leads Inbox</span>
@@ -217,6 +374,14 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
                     >
                       <FolderKanban className="w-4 h-4 text-slate-500" />
                       <span>My Estimations</span>
+                    </button>
+
+                    <button
+                      onClick={() => { setRoute('pricing'); setUserDropdownOpen(false); }}
+                      className="w-full px-4 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center space-x-2"
+                    >
+                      <Crown className="w-4 h-4 text-amber-500" />
+                      <span>Manage Subscription</span>
                     </button>
 
                     <button
@@ -250,7 +415,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
 
           </div>
 
-          {/* Mobile menu button */}
+          {/* Mobile menu toggle button */}
           <div className="flex md:hidden items-center space-x-2">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -263,9 +428,9 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
         </div>
       </div>
 
-      {/* Mobile menu drawer */}
+      {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-4 space-y-2">
+        <div className="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-4 space-y-2 text-left">
           {currentUser && (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between mb-2">
               <div className="flex items-center space-x-2.5">
@@ -274,6 +439,9 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
                 </div>
                 <div>
                   <span className="text-xs font-bold text-slate-900 block">{currentUser.name}</span>
+                  {currentUser.firmName && (
+                    <span className="text-[10px] text-blue-700 font-bold block">{currentUser.firmName}</span>
+                  )}
                   <span className="text-[10px] text-slate-500 block">{currentUser.role}</span>
                 </div>
               </div>
@@ -292,13 +460,23 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
           >
             Overview
           </button>
+          
           <button
             onClick={() => { setRoute('planner'); setMobileMenuOpen(false); }}
             className="w-full text-left px-3 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white flex items-center space-x-2"
           >
             <Calculator className="w-4 h-4" />
-            <span>Cost Planner</span>
+            <span>Cost Planner Workspace</span>
           </button>
+
+          <button
+            onClick={() => { setRoute('pricing'); setMobileMenuOpen(false); }}
+            className="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 flex items-center space-x-2"
+          >
+            <Crown className="w-4 h-4 text-blue-600" />
+            <span>Subscription Pricing</span>
+          </button>
+
           <button
             onClick={() => { setRoute('dashboard'); setMobileMenuOpen(false); }}
             className="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
@@ -309,13 +487,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             </span>
             <span className="px-2 py-0.5 rounded-full text-xs font-black bg-blue-100 text-blue-900">{savedProjects.length}</span>
           </button>
-          <button
-            onClick={() => { setRoute('pricing'); setMobileMenuOpen(false); }}
-            className="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 flex items-center space-x-2"
-          >
-            <Crown className="w-4 h-4 text-blue-600" />
-            <span>Pricing & Plans</span>
-          </button>
+
           {currentUser?.isAdmin && (
             <button
               onClick={() => { setRoute('leads'); setMobileMenuOpen(false); }}
@@ -325,6 +497,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
               <span>Customer Leads Inbox</span>
             </button>
           )}
+
           <button
             onClick={() => { setRoute('admin'); setMobileMenuOpen(false); }}
             className="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 flex items-center space-x-2"
@@ -332,6 +505,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             <Sliders className="w-4 h-4" />
             <span>Rates & Benchmarks</span>
           </button>
+
           <button
             onClick={() => { setRoute('settings'); setMobileMenuOpen(false); }}
             className="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 flex items-center space-x-2"
@@ -339,6 +513,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             <Settings className="w-4 h-4" />
             <span>Settings</span>
           </button>
+
           <div className="pt-2 border-t border-slate-200 flex space-x-2">
             <button
               onClick={handleStartNew}

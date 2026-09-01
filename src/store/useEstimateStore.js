@@ -69,8 +69,10 @@ export function getRegisteredUsers() {
       email: 'admin@buildiqo.ai',
       phone: '+91 99000 11223',
       role: 'Platform Owner & Super Admin',
+      firmName: 'Buildiqo.ai Platform HQ',
       password: 'admin123',
-      isAdmin: true
+      isAdmin: true,
+      hasSelectedPlan: true
     },
     {
       id: 'usr_demo_1',
@@ -78,8 +80,10 @@ export function getRegisteredUsers() {
       email: 'rahul.architect@buildiqo.ai',
       phone: '+91 98765 43210',
       role: 'Architect / Structural Designer',
+      firmName: 'Studio Vista Architects',
       password: 'password123',
-      isAdmin: false
+      isAdmin: false,
+      hasSelectedPlan: false
     },
     {
       id: 'usr_demo_2',
@@ -87,8 +91,10 @@ export function getRegisteredUsers() {
       email: 'priya.patel@gmail.com',
       phone: '+91 98123 45678',
       role: 'Homeowner / Individual Builder',
+      firmName: '',
       password: 'password123',
-      isAdmin: false
+      isAdmin: false,
+      hasSelectedPlan: false
     }
   ];
 }
@@ -132,22 +138,6 @@ export function getInitialLeads() {
       status: 'Contacted',
       submittedAt: new Date(Date.now() - 3600000 * 18).toISOString(),
       notes: 'Requires AAC block masonry and Saint-Gobain glazing. Site excavation planned for next month.'
-    },
-    {
-      id: 'lead_103',
-      customerName: 'Sneha Deshmukh',
-      email: 'sneha.deshmukh@gmail.com',
-      phone: '+91 98220 44556',
-      projectTitle: 'Pune Modern Townhouse',
-      city: 'Pune (Maharashtra)',
-      plotDimensions: '30 × 40 ft (1,200 sq.ft)',
-      builtupArea: 1900,
-      tier: 'Standard Package',
-      estimatedBudget: 4650000,
-      pdfDownloaded: true,
-      status: 'Quote Sent',
-      submittedAt: new Date(Date.now() - 3600000 * 42).toISOString(),
-      notes: 'Customer looking for verified contractor tenders matching Buildiqo BOQ schedule.'
     }
   ];
 }
@@ -160,13 +150,14 @@ export function getActiveSubscription() {
   return {
     planId: 'free',
     name: 'Starter Plan',
-    billingCycle: 'monthly',
+    billingCycle: 'yearly',
     status: 'active',
-    renewsAt: 'Never (Free Forever)'
+    renewsAt: 'Never (Free Forever)',
+    isPlanConfirmed: false
   };
 }
 
-// Global reactive state
+// Global reactive store
 let globalState = getInitialState();
 let globalSaved = getSavedProjects();
 let globalSettings = getSettings();
@@ -232,7 +223,6 @@ export function useEstimateStore() {
 
   // Auth Methods
   const login = (emailOrPhone, password) => {
-    // Check owner / admin
     if ((emailOrPhone.toLowerCase() === 'admin@buildiqo.ai' || emailOrPhone.toLowerCase() === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'BuildiqoAdmin@2026#' || password === 'admin')) {
       const ownerUser = {
         id: 'usr_owner',
@@ -240,10 +230,18 @@ export function useEstimateStore() {
         email: 'admin@buildiqo.ai',
         phone: '+91 99000 11223',
         role: 'Platform Owner & Super Admin',
+        firmName: 'Buildiqo.ai Platform HQ',
         avatar: 'AD',
-        isAdmin: true
+        isAdmin: true,
+        hasSelectedPlan: true
       };
       globalAuth = ownerUser;
+      globalSub = {
+        ...globalSub,
+        isPlanConfirmed: true,
+        planId: 'enterprise',
+        name: 'Enterprise Super Admin'
+      };
       notify();
       return { success: true, user: ownerUser };
     }
@@ -259,37 +257,51 @@ export function useEstimateStore() {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        firmName: user.firmName || '',
         avatar: user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
-        isAdmin: !!user.isAdmin
+        isAdmin: !!user.isAdmin,
+        hasSelectedPlan: !!user.hasSelectedPlan
       };
       globalAuth = authUser;
+      // Mark whether they need subscription onboarding
+      if (!authUser.isAdmin) {
+        globalSub = {
+          ...globalSub,
+          isPlanConfirmed: !!user.hasSelectedPlan
+        };
+      }
       notify();
       return { success: true, user: authUser };
     }
 
-    // Fallback demo logins
     if (password === 'password123' || password === 'admin' || password === 'demo') {
       const fallbackUser = {
         id: `usr_${Date.now()}`,
         name: emailOrPhone.split('@')[0] || 'Buildiqo User',
         email: emailOrPhone.includes('@') ? emailOrPhone : `${emailOrPhone}@buildiqo.ai`,
         phone: '+91 98765 00000',
-        role: 'Homeowner / Builder',
+        role: 'Homeowner / Individual Builder',
+        firmName: '',
         avatar: 'BU',
-        isAdmin: false
+        isAdmin: false,
+        hasSelectedPlan: false
       };
       globalAuth = fallbackUser;
+      globalSub = {
+        ...globalSub,
+        isPlanConfirmed: false
+      };
       notify();
       return { success: true, user: fallbackUser };
     }
 
-    return { success: false, error: 'Invalid email/phone or password. (Hint: Use password123 or admin123)' };
+    return { success: false, error: 'Invalid email/phone or password. (Hint: Use password123)' };
   };
 
   const register = (userData) => {
     const existing = globalUsers.find(u => u.email.toLowerCase() === userData.email.toLowerCase());
     if (existing) {
-      return { success: false, error: 'An account with this email address already exists. Please login instead.' };
+      return { success: false, error: 'An account with this email address already exists. Please sign in instead.' };
     }
 
     const newUser = {
@@ -298,9 +310,11 @@ export function useEstimateStore() {
       email: userData.email,
       phone: userData.phone || '+91 99999 88888',
       role: userData.role || 'Homeowner / Individual Builder',
+      firmName: userData.firmName || '',
       password: userData.password,
       avatar: userData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
-      isAdmin: false
+      isAdmin: false,
+      hasSelectedPlan: false
     };
 
     globalUsers = [...globalUsers, newUser];
@@ -310,8 +324,14 @@ export function useEstimateStore() {
       email: newUser.email,
       phone: newUser.phone,
       role: newUser.role,
+      firmName: newUser.firmName,
       avatar: newUser.avatar,
-      isAdmin: false
+      isAdmin: false,
+      hasSelectedPlan: false
+    };
+    globalSub = {
+      ...globalSub,
+      isPlanConfirmed: false
     };
     notify();
     return { success: true, user: globalAuth };
@@ -323,22 +343,31 @@ export function useEstimateStore() {
       name: 'Guest Builder',
       email: 'guest@buildiqo.ai',
       phone: '+91 Guest',
-      role: 'Guest / Explorer',
+      role: 'Homeowner / Individual Builder',
+      firmName: '',
       avatar: 'GB',
       isGuest: true,
-      isAdmin: false
+      isAdmin: false,
+      hasSelectedPlan: false
     };
     globalAuth = guestUser;
+    globalSub = {
+      ...globalSub,
+      isPlanConfirmed: false
+    };
     notify();
     return { success: true, user: guestUser };
   };
 
   const logout = () => {
     globalAuth = null;
+    globalSub = {
+      ...globalSub,
+      isPlanConfirmed: false
+    };
     notify();
   };
 
-  // Lead / Customer Requirement capture on PDF download or Inquiry submission
   const captureCustomerLead = (leadData = {}) => {
     const newLead = {
       id: `lead_${Date.now().toString().slice(-6)}`,
@@ -375,8 +404,8 @@ export function useEstimateStore() {
   // Subscription methods
   const updateSubscription = (planId, billingCycle = 'yearly') => {
     const planNames = {
-      free: 'Starter Plan',
-      pro: 'Professional (Architect / QS)',
+      free: 'Starter Plan (Free Forever)',
+      pro: 'Professional QS & Architect Suite',
       enterprise: 'Enterprise Contractor Suite'
     };
     globalSub = {
@@ -384,8 +413,12 @@ export function useEstimateStore() {
       name: planNames[planId] || 'Professional Plan',
       billingCycle,
       status: 'active',
-      renewsAt: billingCycle === 'yearly' ? 'August 31, 2027' : 'September 30, 2026'
+      renewsAt: billingCycle === 'yearly' ? 'September 1, 2027' : 'October 1, 2026',
+      isPlanConfirmed: true
     };
+    if (globalAuth) {
+      globalAuth = { ...globalAuth, hasSelectedPlan: true };
+    }
     notify();
   };
 

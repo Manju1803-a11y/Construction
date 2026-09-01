@@ -10,13 +10,15 @@ import {
   HelpCircle,
   Clock,
   Layers,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Lock,
+  CheckCircle2
 } from 'lucide-react';
 import { useEstimateStore, formatCurrency } from '../store/useEstimateStore';
 
-export function PricingPage({ setRoute }) {
+export function PricingPage({ setRoute, isMandatoryGate = false }) {
   const [billingCycle, setBillingCycle] = useState('yearly'); // 'monthly' or 'yearly'
-  const { subscription, updateSubscription } = useEstimateStore();
+  const { subscription, updateSubscription, currentUser } = useEstimateStore();
   const [subscribedModal, setSubscribedModal] = useState(false);
   const [selectedPlanName, setSelectedPlanName] = useState('');
 
@@ -31,10 +33,10 @@ export function PricingPage({ setRoute }) {
       id: 'free',
       name: 'Starter / Homeowner',
       badge: 'Free Forever',
-      desc: 'Ideal for individual plot owners estimating their first dream home.',
+      desc: 'Ideal for individual plot owners estimating their first dream residence.',
       priceMonthly: 0,
       priceYearly: 0,
-      buttonText: subscription?.planId === 'free' ? 'Current Plan' : 'Get Started Free',
+      buttonText: 'Select Starter (Free)',
       popular: false,
       features: [
         '1 Active Construction Project',
@@ -46,7 +48,7 @@ export function PricingPage({ setRoute }) {
       ],
       omits: [
         'Excel / CSV Detailed BOQ Export',
-        'Custom Company Logo on Reports',
+        'Custom Architecture Firm Logo on Reports',
         'Unlimited Saved Estimations',
         'Customer Lead Management Portal'
       ]
@@ -58,7 +60,7 @@ export function PricingPage({ setRoute }) {
       desc: 'For architects, structural engineers, and independent quantity surveyors.',
       priceMonthly: 1499,
       priceYearly: 1199, // ~₹14,390/yr (Save 20%)
-      buttonText: subscription?.planId === 'pro' ? 'Active Subscription' : 'Upgrade to Pro',
+      buttonText: 'Select Professional Plan',
       popular: true,
       features: [
         'Unlimited Simultaneous Saved Projects',
@@ -81,7 +83,7 @@ export function PricingPage({ setRoute }) {
       desc: 'For civil contracting firms, residential developers, and construction companies.',
       priceMonthly: 3999,
       priceYearly: 3199, // ~₹38,390/yr
-      buttonText: subscription?.planId === 'enterprise' ? 'Active Subscription' : 'Upgrade to Enterprise',
+      buttonText: 'Select Enterprise Suite',
       popular: false,
       features: [
         'Everything in Professional Plan',
@@ -98,22 +100,39 @@ export function PricingPage({ setRoute }) {
   ];
 
   return (
-    <div className="space-y-12 animate-fadeIn pb-16 text-left">
+    <div className="space-y-10 animate-fadeIn pb-16 text-left">
       
+      {/* Onboarding Notice for New Logins */}
+      {isMandatoryGate && (
+        <div className="max-w-3xl mx-auto p-4 bg-blue-50 border-2 border-blue-300 rounded-3xl flex items-center space-x-3 text-xs shadow-sm">
+          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <Crown className="w-4 h-4" />
+          </div>
+          <div>
+            <span className="font-extrabold text-blue-950 block text-xs">
+              Welcome, {currentUser?.name || 'Builder'}! Please choose your subscription plan to continue.
+            </span>
+            <span className="text-[11px] text-blue-800 font-medium">
+              You can start with the <strong>Starter (Free)</strong> plan or upgrade anytime to unlock unwatermarked PDF exports and unlimited BOQ tools.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Pricing Header */}
-      <div className="max-w-3xl mx-auto text-center space-y-4 pt-4">
+      <div className="max-w-3xl mx-auto text-center space-y-4 pt-2">
         <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-black uppercase tracking-wider border border-blue-200">
-          Transparent Construction SaaS Pricing
+          Buildiqo.ai Subscription Plans
         </span>
         <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
-          Simple plans for homeowners, architects & contractors.
+          Select a plan to access the full construction platform.
         </h1>
-        <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-          From a single plot cost estimate to enterprise civil contractor tender management, choose the plan that fits your build.
+        <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+          Choose a plan tailored for homeowners, architectural design practices, or turnkey civil contracting teams.
         </p>
 
         {/* Monthly / Yearly Toggle */}
-        <div className="pt-4 flex items-center justify-center space-x-4">
+        <div className="pt-3 flex items-center justify-center space-x-4">
           <div className="bg-slate-100 p-1 rounded-2xl border border-slate-200 inline-flex items-center space-x-1 shadow-inner">
             <button
               onClick={() => setBillingCycle('monthly')}
@@ -160,7 +179,7 @@ export function PricingPage({ setRoute }) {
               {plan.popular && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[11px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-md flex items-center space-x-1">
                   <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-                  <span>Most Recommended</span>
+                  <span>Recommended for Firms</span>
                 </div>
               )}
 
@@ -196,8 +215,8 @@ export function PricingPage({ setRoute }) {
                   className={`w-full py-3.5 rounded-2xl font-extrabold text-xs transition-all flex items-center justify-center space-x-2 shadow-sm ${
                     plan.popular
                       ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20'
-                      : isCurrent
-                      ? 'bg-slate-100 text-slate-700 border border-slate-200'
+                      : plan.id === 'free'
+                      ? 'bg-slate-900 hover:bg-slate-800 text-white'
                       : 'bg-slate-900 hover:bg-slate-800 text-white'
                   }`}
                 >
@@ -230,23 +249,24 @@ export function PricingPage({ setRoute }) {
         })}
       </div>
 
-      {/* Subscription Success Modal */}
+      {/* Subscription Success Modal -> Grants Full App Access */}
       {subscribedModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full border border-slate-200 shadow-2xl text-center space-y-4 animate-fadeIn">
             <div className="w-14 h-14 rounded-2xl bg-green-100 text-green-700 mx-auto flex items-center justify-center">
-              <ShieldCheck className="w-8 h-8" />
+              <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-xl font-black text-slate-900">Plan Activated Successfully!</h3>
+            <h3 className="text-xl font-black text-slate-900">Subscription Confirmed!</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Your account has been upgraded to the <strong>{selectedPlanName}</strong> on the <strong>{billingCycle}</strong> billing cycle.
+              Your account has been activated with the <strong>{selectedPlanName}</strong> on the <strong>{billingCycle}</strong> plan. All planning tools are now unlocked.
             </p>
             <div className="pt-2">
               <button
                 onClick={() => { setSubscribedModal(false); setRoute('planner'); }}
-                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md"
+                className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center space-x-2"
               >
-                Go to Cost Planner Workspace
+                <span>Open Cost Planner & 3D Workspace</span>
+                <ArrowRight className="w-4 h-4 text-blue-200" />
               </button>
             </div>
           </div>

@@ -16,10 +16,10 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { useEstimateStore } from './store/useEstimateStore';
 
 export function App() {
-  const [currentRoute, setRoute] = useState('home'); // home, planner, dashboard, admin, settings, report
+  const [currentRoute, setRoute] = useState('home'); // home, planner, dashboard, admin, settings, report, pricing, leads
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
   const [forceAuthScreen, setForceAuthScreen] = useState(false);
-  const { loadProject, currentUser } = useEstimateStore();
+  const { loadProject, currentUser, subscription } = useEstimateStore();
 
   const handleSelectSavedProject = (id) => {
     if (loadProject(id)) {
@@ -36,36 +36,52 @@ export function App() {
   if (!currentUser || forceAuthScreen) {
     return (
       <AuthPage 
-        onAuthSuccess={() => {
+        onAuthSuccess={(user) => {
           setForceAuthScreen(false);
-          setRoute('home');
+          // When customer logs in or registers: direct them straight to the pricing page
+          // Once they select a subscription, they gain access to the application
+          if (user?.isAdmin) {
+            setRoute('leads');
+          } else {
+            setRoute('pricing');
+          }
         }} 
       />
     );
   }
 
+  // Gating condition: If customer has NOT yet selected/confirmed a subscription in this session, show Pricing page
+  const isSubscriptionMandatory = !currentUser.isAdmin && !subscription?.isPlanConfirmed && currentRoute !== 'pricing';
+  const effectiveRoute = isSubscriptionMandatory ? 'pricing' : currentRoute;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-600 selection:text-white">
       
-      {/* Navigation Header */}
+      {/* Navigation Header with Dropdown Modules */}
       <Navbar 
-        currentRoute={currentRoute} 
-        setRoute={setRoute} 
+        currentRoute={effectiveRoute} 
+        setRoute={(newRoute) => {
+          if (isSubscriptionMandatory && newRoute !== 'pricing') {
+            setRoute('pricing');
+          } else {
+            setRoute(newRoute);
+          }
+        }} 
         onOpenSavedModal={() => setIsSavedModalOpen(true)}
         onOpenAuthModal={() => setForceAuthScreen(true)}
       />
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        {currentRoute === 'home' && <LandingPage setRoute={setRoute} />}
-        {currentRoute === 'planner' && <PlannerPage setRoute={setRoute} onOpenSavedModal={() => setIsSavedModalOpen(true)} />}
-        {currentRoute === 'dashboard' && <DashboardPage setRoute={setRoute} />}
-        {currentRoute === 'admin' && <AdminPage setRoute={setRoute} />}
-        {currentRoute === 'settings' && <SettingsPage setRoute={setRoute} />}
-        {currentRoute === 'report' && <ReportPage setRoute={setRoute} onOpenSavedModal={() => setIsSavedModalOpen(true)} />}
-        {currentRoute === 'pricing' && <PricingPage setRoute={setRoute} />}
-        {currentRoute === 'leads' && <AdminLeadsPage setRoute={setRoute} />}
-        {!['home', 'planner', 'dashboard', 'admin', 'settings', 'report', 'pricing', 'leads'].includes(currentRoute) && (
+        {effectiveRoute === 'home' && <LandingPage setRoute={setRoute} />}
+        {effectiveRoute === 'planner' && <PlannerPage setRoute={setRoute} onOpenSavedModal={() => setIsSavedModalOpen(true)} />}
+        {effectiveRoute === 'dashboard' && <DashboardPage setRoute={setRoute} />}
+        {effectiveRoute === 'admin' && <AdminPage setRoute={setRoute} />}
+        {effectiveRoute === 'settings' && <SettingsPage setRoute={setRoute} />}
+        {effectiveRoute === 'report' && <ReportPage setRoute={setRoute} onOpenSavedModal={() => setIsSavedModalOpen(true)} />}
+        {effectiveRoute === 'pricing' && <PricingPage setRoute={setRoute} isMandatoryGate={isSubscriptionMandatory || !subscription?.isPlanConfirmed} />}
+        {effectiveRoute === 'leads' && <AdminLeadsPage setRoute={setRoute} />}
+        {!['home', 'planner', 'dashboard', 'admin', 'settings', 'report', 'pricing', 'leads'].includes(effectiveRoute) && (
           <NotFoundPage setRoute={setRoute} />
         )}
       </main>
