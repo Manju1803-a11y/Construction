@@ -11,7 +11,9 @@ import {
   Bookmark, 
   Printer, 
   RotateCcw,
-  CheckCircle2
+  CheckCircle2,
+  Lock,
+  Crown
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useEstimateStore, formatCurrency, formatNumber } from '../store/useEstimateStore';
@@ -21,10 +23,16 @@ import { StepMaterials } from '../components/planner/StepMaterials';
 import { StepBOQ } from '../components/planner/StepBOQ';
 import { Step3DViewer } from '../components/planner/Step3DViewer';
 import { StepReport } from '../components/planner/StepReport';
+import { PaymentModal } from '../components/common/PaymentModal';
 
 export function PlannerPage({ setRoute, onOpenSavedModal }) {
-  const { state, updateState, estimation, saveCurrentProject } = useEstimateStore();
+  const { state, updateState, estimation, saveCurrentProject, subscription } = useEstimateStore();
   const [currentStep, setCurrentStep] = useState(1);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [selectedPlanForPayment, setSelectedPlanForPayment] = useState(null);
+
+  const isFreePlan = subscription?.planId === 'free';
 
   const steps = [
     { id: 1, name: 'Plot & Setup', icon: Ruler, desc: 'Land dimensions & location' },
@@ -35,7 +43,20 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
     { id: 6, name: 'Summary Report', icon: FileCheck2, desc: 'Print & export schedule' }
   ];
 
+  const handleStepClick = (stepId) => {
+    if (isFreePlan && stepId > 1) {
+      setShowUpgradeModal(true);
+      return;
+    }
+    setCurrentStep(stepId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleNext = () => {
+    if (isFreePlan && currentStep === 1) {
+      setShowUpgradeModal(true);
+      return;
+    }
     if (currentStep < 6) {
       const nextStep = currentStep + 1;
       setCurrentStep(nextStep);
@@ -60,6 +81,11 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
     }
   };
 
+  const openPaymentForPlan = (plan) => {
+    setSelectedPlanForPayment(plan);
+    setPaymentModalOpen(true);
+  };
+
   return (
     <div className="space-y-8 pb-32 animate-fadeIn">
       
@@ -71,18 +97,19 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
             const isCurrent = currentStep === step.id;
             const StepIcon = step.icon;
 
+            const isLocked = isFreePlan && step.id > 1;
+
             return (
               <button
                 key={step.id}
-                onClick={() => {
-                  setCurrentStep(step.id);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onClick={() => handleStepClick(step.id)}
                 className={`p-3 rounded-2xl text-left transition-all flex items-center space-x-3 border ${
                   isCurrent
                     ? 'bg-blue-600 text-white border-stone-900 shadow-md ring-2 ring-stone-900/20'
                     : isCompleted
                     ? 'bg-blue-50/60 border-blue-200 text-slate-900 hover:bg-blue-50'
+                    : isLocked
+                    ? 'bg-slate-50/60 border-slate-200 text-gray-400 hover:bg-slate-100'
                     : 'bg-slate-50/70 border-slate-200 text-gray-500 hover:bg-slate-100/60'
                 }`}
               >
@@ -91,12 +118,27 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
                     ? 'bg-slate-900 text-amber-200'
                     : isCompleted
                     ? 'bg-amber-200 text-blue-700'
+                    : isLocked
+                    ? 'bg-slate-200 text-slate-500'
                     : 'bg-slate-100 text-gray-500'
                 }`}>
-                  {isCompleted ? <CheckCircle2 className="w-4 h-4 text-blue-700" /> : step.id}
+                  {isLocked ? (
+                    <Lock className="w-3.5 h-3.5 text-slate-600" />
+                  ) : isCompleted ? (
+                    <CheckCircle2 className="w-4 h-4 text-blue-700" />
+                  ) : (
+                    step.id
+                  )}
                 </div>
-                <div className="overflow-hidden">
-                  <span className="text-xs font-extrabold block truncate">{step.name}</span>
+                <div className="overflow-hidden flex-1">
+                  <div className="flex items-center space-x-1">
+                    <span className="text-xs font-extrabold block truncate">{step.name}</span>
+                    {isLocked && (
+                      <span className="text-[9px] font-black uppercase px-1 rounded bg-amber-100 text-amber-800">
+                        Pro
+                      </span>
+                    )}
+                  </div>
                   <span className={`text-[10px] block truncate ${isCurrent ? 'text-amber-200' : 'text-gray-400'}`}>
                     {step.desc}
                   </span>
@@ -170,10 +212,10 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
               </span>
               <div className="flex items-baseline space-x-2">
                 <span className="text-xl font-black text-slate-900">
-                  {formatCurrency(estimation.grandTotalCost)}
+                  {isFreePlan ? '₹00' : formatCurrency(estimation.grandTotalCost)}
                 </span>
                 <span className="text-xs font-semibold text-gray-500">
-                  ({formatCurrency(estimation.costPerSqFt)} / sq.ft)
+                  ({isFreePlan ? '₹00' : formatCurrency(estimation.costPerSqFt)} / sq.ft)
                 </span>
               </div>
             </div>
@@ -212,8 +254,18 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
                 onClick={handleNext}
                 className="px-6 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-slate-900 font-bold text-xs shadow-md flex items-center space-x-1.5 transition-all"
               >
-                <span>Continue to {steps[currentStep]?.name}</span>
-                <ArrowRight className="w-4 h-4 text-amber-200" />
+                {isFreePlan && currentStep === 1 ? (
+                  <>
+                    <Lock className="w-3.5 h-3.5 text-amber-200" />
+                    <span>Unlock Spaces & Layout</span>
+                    <ArrowRight className="w-4 h-4 text-amber-200" />
+                  </>
+                ) : (
+                  <>
+                    <span>Continue to {steps[currentStep]?.name}</span>
+                    <ArrowRight className="w-4 h-4 text-amber-200" />
+                  </>
+                )}
               </button>
             ) : (
               <button
@@ -228,6 +280,103 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
 
         </div>
       </div>
+
+      {/* Choose your plan to start estimating Modal (Triggered when Free user clicks next steps) */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-2xl w-full border border-slate-200 shadow-2xl space-y-6 text-left animate-fadeIn max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-black uppercase tracking-wider border border-blue-200">
+                  Plan Required
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                  Choose your plan to start estimating.
+                </h2>
+              </div>
+              <button
+                onClick={() => setShowUpgradeModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              You are currently on the <strong>FREE Plan</strong> which allows configuration of Step 1 (Plot & Setup) only. To unlock room layouts, 3D Orbit model, material benchmarks, and full BOQ quantities, choose your plan:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              
+              {/* Professional Plan Card */}
+              <div className="p-5 rounded-2xl border-2 border-blue-600 bg-blue-50/30 flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-black text-slate-900 uppercase">Professional</span>
+                    <span className="px-2 py-0.5 rounded bg-blue-600 text-white text-[9px] font-black uppercase">Popular</span>
+                  </div>
+                  <div className="flex items-baseline space-x-1">
+                    <span className="text-3xl font-black text-slate-900">₹4,999</span>
+                    <span className="text-xs text-slate-500 font-bold">/ month</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Full access to all 6 estimation steps, live material rates, custom pricing, and PDF export.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => openPaymentForPlan({ id: 'pro', name: 'Professional Plan', price: '₹4,999', period: '/ month' })}
+                  className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-sm flex items-center justify-center space-x-2"
+                >
+                  <span>Pay ₹4,999 with QR</span>
+                  <ArrowRight className="w-4 h-4 text-blue-200" />
+                </button>
+              </div>
+
+              {/* Pro AI Plan Card */}
+              <div className="p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-black text-slate-900 uppercase">Pro AI</span>
+                    <Crown className="w-4 h-4 text-amber-500" />
+                  </div>
+                  <div className="flex items-baseline space-x-1">
+                    <span className="text-3xl font-black text-slate-900">₹8,999</span>
+                    <span className="text-xs text-slate-500 font-bold">/ month</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Includes all Professional features plus AI Assistant, Drawing Takeoff, and 60 BOQ reports / mo.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => openPaymentForPlan({ id: 'pro_ai', name: 'Pro AI Plan', price: '₹8,999', period: '/ month' })}
+                  className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs shadow-sm flex items-center justify-center space-x-2"
+                >
+                  <span>Pay ₹8,999 with QR</span>
+                  <ArrowRight className="w-4 h-4 text-slate-300" />
+                </button>
+              </div>
+
+            </div>
+
+            <div className="p-3.5 bg-slate-100 rounded-xl text-center text-xs text-slate-500 font-medium">
+              Payment via UPI QR code or ID (<code className="font-bold text-slate-800">8095586121@ybl</code>). Verified by admin before activation.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payment QR Code Modal */}
+      <PaymentModal
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        selectedPlan={selectedPlanForPayment}
+        onPaymentSubmitted={() => {
+          setPaymentModalOpen(false);
+          setShowUpgradeModal(false);
+        }}
+      />
 
     </div>
   );

@@ -197,11 +197,11 @@ export function LandingPage({ setRoute }) {
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <h2 className="text-3xl font-extrabold text-slate-900">Material Package Comparison</h2>
             <p className="text-xs text-gray-500">
-              Compare specifications across all four residential quality standards.
+              Compare specifications across all three residential quality standards.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {Object.entries(TIER_BENCHMARKS).map(([tierKey, tierInfo]) => (
               <div 
                 key={tierKey}

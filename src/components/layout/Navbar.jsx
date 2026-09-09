@@ -8,7 +8,6 @@ import {
   Bookmark, 
   Menu, 
   X,
-  Building2,
   HardHat,
   Crown,
   Inbox,
@@ -76,9 +75,7 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             onClick={() => setRoute('home')}
             className="flex items-center space-x-3 cursor-pointer group shrink-0"
           >
-            <div className="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-sm group-hover:bg-blue-700 transition-all">
-              <Building2 className="w-5 h-5 text-white" />
-            </div>
+            <img src="/buildiqo-logo.svg" alt="Buildiqo" className="w-12 h-10 object-contain" />
             <div>
               <div className="flex items-center space-x-1.5">
                 <span className="font-black text-lg tracking-tight text-slate-900">Buildiqo<span className="text-blue-600">.ai</span></span>
@@ -295,7 +292,9 @@ export function Navbar({ currentRoute, setRoute, onOpenSavedModal, onOpenAuthMod
             {currentRoute === 'planner' && (
               <div className="text-right mr-2 hidden lg:block">
                 <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Active Estimate</span>
-                <span className="text-sm font-black text-blue-600">{formatCurrency(estimation.grandTotalCost)}</span>
+                <span className="text-sm font-black text-blue-600">
+                  {subscription?.planId === 'free' ? '₹00' : formatCurrency(estimation.grandTotalCost)}
+                </span>
               </div>
             )}
             

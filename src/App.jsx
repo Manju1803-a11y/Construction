@@ -13,6 +13,7 @@ import { PricingPage } from './pages/PricingPage';
 import { AdminLeadsPage } from './pages/AdminLeadsPage';
 import { AuthPage } from './pages/AuthPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PaymentProcessingScreen } from './components/common/PaymentProcessingScreen';
 import { useEstimateStore } from './store/useEstimateStore';
 
 export function App() {
@@ -48,6 +49,11 @@ export function App() {
         }} 
       />
     );
+  }
+
+  // If customer has a pending payment submitted awaiting admin manual approval, show Processing screen
+  if (!currentUser.isAdmin && subscription?.paymentStatus === 'pending') {
+    return <PaymentProcessingScreen onProceedFree={() => setRoute('planner')} />;
   }
 
   // Gating condition: If customer has NOT yet selected/confirmed a subscription in this session, show ONLY Pricing page (no navbar)

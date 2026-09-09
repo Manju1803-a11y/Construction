@@ -140,12 +140,20 @@ export function StepSpaces({ state, updateState, estimation }) {
     setIsAddRoomModalOpen(false);
   };
 
-  // Add & Remove Floor Actions (US-03)
+  const getFloorName = (floorNumber) => {
+    if (floorNumber === 0) return 'Ground Floor';
+    if (floorNumber === 1) return '1st Floor';
+    if (floorNumber === 2) return '2nd Floor';
+    if (floorNumber === 3) return '3rd Floor';
+    return `${floorNumber}th Floor`;
+  };
+
+  // Add & Remove Floor Actions
   const handleAddNewFloor = () => {
     const newFloorNum = state.floors.length;
     const newFloor = {
       id: `floor-${newFloorNum}`,
-      name: `Floor ${newFloorNum} (${newFloorNum}F)`,
+      name: getFloorName(newFloorNum),
       floorNumber: newFloorNum,
       targetBua: 950,
       rooms: [
@@ -186,7 +194,7 @@ export function StepSpaces({ state, updateState, estimation }) {
           <div>
             <div className="flex items-center space-x-2">
               <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider">
-                Jira US-03
+                Space planning
               </span>
               <h2 className="text-xl font-extrabold text-slate-900">Step 2: Floor Spaces & Room Configuration</h2>
             </div>
@@ -286,7 +294,7 @@ export function StepSpaces({ state, updateState, estimation }) {
           </button>
         </div>
 
-        {/* Room Grid / Cards List with Edit & Remove (US-03) */}
+        {/* Room Grid / Cards List with Edit & Remove */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {activeFloor?.rooms?.map((room) => {
             const roomArea = (room.width || 0) * (room.length || 0) * (room.count || 1);

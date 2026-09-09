@@ -463,7 +463,7 @@ export function Live3DConstructionViewer({
             </span>
           </div>
           <p className="text-xs text-slate-500 font-semibold mt-0.5">
-            {cityName.toUpperCase()} RESIDENCE • G+{numFloors - 1} DUPLEX
+            {cityName.toUpperCase()} RESIDENCE • {numFloors === 1 ? 'GROUND FLOOR' : `G+${numFloors - 1} STRUCTURE`}
           </p>
         </div>
 

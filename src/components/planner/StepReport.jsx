@@ -5,7 +5,6 @@ import {
   Bookmark, 
   CheckCircle2, 
   FileCheck2, 
-  Building2, 
   Share2, 
   Layers, 
   Calendar, 
@@ -67,7 +66,14 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
     soil,
     tier,
     buildingType,
-    constructionType
+    constructionType,
+    coverageCheck,
+    tradePackageCheck,
+    gst,
+    gstRate,
+    labourCess,
+    labourCessRate,
+    statutoryTaxes
   } = estimation;
 
   return (
@@ -79,7 +85,7 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
           <div>
             <div className="flex items-center space-x-2">
               <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider">
-                Jira US-06
+                Estimate report
               </span>
               <h2 className="text-xl font-extrabold text-slate-900">Step 6: Construction Estimate Summary & Report</h2>
             </div>
@@ -127,9 +133,7 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
         {/* Document Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-8 border-b-2 border-slate-900">
           <div className="flex items-center space-x-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
-              <Building2 className="w-7 h-7 text-amber-200" />
-            </div>
+            <img src="/buildiqo-logo.svg" alt="Buildiqo" className="w-28 h-12 object-contain object-left" />
             <div>
               <div className="flex items-center space-x-2">
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">Buildiqo.ai</h1>
@@ -148,7 +152,7 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
           </div>
         </div>
 
-        {/* Project & Building Configuration Inputs (US-06) */}
+        {/* Project and building configuration inputs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 bg-slate-50 rounded-2xl border border-slate-200">
           <div>
             <span className="text-[10px] uppercase font-bold text-gray-500 block">Project Title</span>
@@ -204,7 +208,20 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
               <span className="text-amber-300">Supervision & Buffer:</span>
               <span className="font-bold text-white">{formatCurrency(architectureFee + contractorMargin + contingencyBuffer)}</span>
             </div>
+            <div className="flex justify-between sm:justify-start sm:space-x-4 text-xs">
+              <span className="text-amber-300">GST ({gstRate}%):</span>
+              <span className="font-bold text-white">{formatCurrency(gst)}</span>
+            </div>
+            <div className="flex justify-between sm:justify-start sm:space-x-4 text-xs">
+              <span className="text-amber-300">BOCW Labour Cess ({labourCessRate}%):</span>
+              <span className="font-bold text-white">{formatCurrency(labourCess)}</span>
+            </div>
           </div>
+        </div>
+
+        <div className={`rounded-xl border p-4 ${coverageCheck.isOverLimit ? 'border-amber-300 bg-amber-50' : 'border-green-200 bg-green-50'}`}>
+          <p className="text-xs font-extrabold text-slate-900">Ground coverage / setback sanity check</p>
+          <p className="text-[11px] text-gray-700 mt-1">{coverageCheck.message}</p>
         </div>
 
         {/* Primary Material Takeoff Table */}
@@ -238,7 +255,12 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
           </div>
         </div>
 
-        {/* Floor-Wise Spaces Schedule Summary (US-06) */}
+        <div className={`rounded-xl border p-4 ${tradePackageCheck.passed ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
+          <p className="text-xs font-extrabold text-slate-900">Cost-head reconciliation</p>
+          <p className="text-[11px] text-gray-700 mt-1">{tradePackageCheck.passed ? 'Passed: the eight trade packages equal materials + labor + site amenities + supervision/buffer.' : `Failed: variance ${formatCurrency(tradePackageCheck.variance)}.`}</p>
+        </div>
+
+        {/* Floor-wise spaces schedule summary */}
         <div className="space-y-4">
           <h3 className="text-base font-extrabold text-slate-900 flex items-center space-x-2">
             <Layers className="w-5 h-5 text-blue-800" />
@@ -320,7 +342,7 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
           <p className="font-semibold text-gray-700">Engineering & Statutory Notes:</p>
           <ul className="list-disc pl-4 space-y-1 text-[11px]">
             <li>Quantities are calculated based on IS 456 code provisions with standard allowances for laps, hooks, bends, and cutting wastages (5% steel, 7% tile).</li>
-            <li>Actual site structural rebar requirements may vary based on structural engineer foundation design and soil test SBC results.</li>
+            <li>Actual site structural rebar requirements may vary based on structural engineer foundation design and soil test SBC results. GST and BOCW cess are shown separately above; statutory applicability must be confirmed for the contract.</li>
             <li>Rates reflect current regional material and labor averages and are subject to market commodity fluctuations.</li>
           </ul>
         </div>

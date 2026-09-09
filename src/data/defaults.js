@@ -7,7 +7,7 @@ export const AREA_UNITS = [
 ];
 
 export const BUILDING_TYPES = [
-  { id: 'villa_duplex', name: 'Independent Villa / Duplex', costMult: 1.00, desc: 'Private multi-level family residence with personal parking and terrace.' },
+  { id: 'villa_duplex', name: 'Independent Residence', costMult: 1.00, desc: 'Private family residence; the floor count below controls whether it is single-level or multi-level.' },
   { id: 'bungalow', name: 'Single Floor Luxury Bungalow', costMult: 1.05, desc: 'Spread-out single storey layout with higher foundation footprint.' },
   { id: 'multi_family', name: 'G+X Multi-Storey / Rental Units', costMult: 0.98, desc: 'Multiple independent 1BHK/2BHK flats per floor for rental income.' },
   { id: 'commercial_res', name: 'Commercial-Residential Mixed', costMult: 1.08, desc: 'Ground floor retail shops / commercial with upper residential units.' }
@@ -39,8 +39,8 @@ export const DEFAULT_ROOM_TYPES = [
 
 export const INITIAL_PROJECT_STATE = {
   projectName: 'My Dream Residence',
-  city: 'bangalore',
-  tier: 'standard', // essential, standard, premium, luxury
+  city: 'Bengaluru',
+  tier: 'standard', // standard, premium, luxury
   buildingType: 'villa_duplex', // villa_duplex, bungalow, multi_family, commercial_res
   constructionType: 'rcc_framed', // rcc_framed, load_bearing, composite_steel
   
@@ -62,7 +62,7 @@ export const INITIAL_PROJECT_STATE = {
   floors: [
     {
       id: 'floor-0',
-      name: 'Ground Floor (G)',
+      name: 'Ground Floor',
       floorNumber: 0,
       targetBua: 950,
       rooms: [
@@ -79,7 +79,7 @@ export const INITIAL_PROJECT_STATE = {
     },
     {
       id: 'floor-1',
-      name: 'First Floor (1F)',
+      name: '1st Floor',
       floorNumber: 1,
       targetBua: 950,
       rooms: [

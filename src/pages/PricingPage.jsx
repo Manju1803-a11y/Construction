@@ -10,16 +10,24 @@ import {
   Zap
 } from 'lucide-react';
 import { useEstimateStore } from '../store/useEstimateStore';
+import { PaymentModal } from '../components/common/PaymentModal';
 
 export function PricingPage({ setRoute, isMandatoryGate = false }) {
   const { subscription, updateSubscription, currentUser, logout } = useEstimateStore();
   const [subscribedModal, setSubscribedModal] = useState(false);
   const [selectedPlanName, setSelectedPlanName] = useState('');
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [selectedPlanForPayment, setSelectedPlanForPayment] = useState(null);
 
-  const handleSelectPlan = (planId, planName) => {
-    updateSubscription(planId, 'monthly');
-    setSelectedPlanName(planName);
-    setSubscribedModal(true);
+  const handleSelectPlan = (plan) => {
+    if (plan.id === 'free') {
+      updateSubscription('free', 'monthly');
+      setSelectedPlanName('FREE Plan');
+      setSubscribedModal(true);
+    } else {
+      setSelectedPlanForPayment(plan);
+      setPaymentModalOpen(true);
+    }
   };
 
   const plans = [
@@ -216,7 +224,7 @@ export function PricingPage({ setRoute, isMandatoryGate = false }) {
 
                 {/* CTA Button */}
                 <button
-                  onClick={() => handleSelectPlan(plan.id, plan.name)}
+                  onClick={() => handleSelectPlan(plan)}
                   className={`w-full py-3.5 rounded-2xl font-black text-xs transition-all flex items-center justify-center space-x-2 shadow-sm ${
                     plan.popular
                       ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25 ring-2 ring-blue-600/30'
@@ -259,7 +267,7 @@ export function PricingPage({ setRoute, isMandatoryGate = false }) {
         })}
       </div>
 
-      {/* Subscription Success Modal -> Grants Full App Access */}
+      {/* Subscription Success Modal -> Grants Free or Activated App Access */}
       {subscribedModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full border border-slate-200 shadow-2xl text-center space-y-4 animate-fadeIn">
@@ -268,20 +276,30 @@ export function PricingPage({ setRoute, isMandatoryGate = false }) {
             </div>
             <h3 className="text-xl font-black text-slate-900">Subscription Confirmed!</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Your account is now activated with the <strong>{selectedPlanName}</strong> plan. Full access to the workspace, 3D model, and BOQ tools is unlocked.
+              Your account is now activated with the <strong>{selectedPlanName}</strong>. Step 1 (Plot & Setup) is unlocked for you to explore site parameters and dimensions.
             </p>
             <div className="pt-2">
               <button
                 onClick={() => { setSubscribedModal(false); setRoute('planner'); }}
                 className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center space-x-2"
               >
-                <span>Open Cost Planner & 3D Workspace</span>
+                <span>Open Cost Planner & Workspace</span>
                 <ArrowRight className="w-4 h-4 text-blue-200" />
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Payment QR Code Modal for Paid Plans */}
+      <PaymentModal
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        selectedPlan={selectedPlanForPayment}
+        onPaymentSubmitted={() => {
+          setPaymentModalOpen(false);
+        }}
+      />
 
     </div>
   );

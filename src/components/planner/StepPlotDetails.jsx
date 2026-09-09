@@ -19,9 +19,11 @@ import {
 import { CITIES, SOIL_TYPES } from '../../data/cities';
 import { TIER_BENCHMARKS } from '../../data/materials';
 import { BUILDING_TYPES, CONSTRUCTION_TYPES, AREA_UNITS } from '../../data/defaults';
-import { formatCurrency, formatNumber } from '../../store/useEstimateStore';
+import { formatCurrency, formatNumber, useEstimateStore } from '../../store/useEstimateStore';
 
 export function StepPlotDetails({ state, updateState, estimation }) {
+  const { subscription } = useEstimateStore();
+  const isFreePlan = subscription?.planId === 'free';
   const [errors, setErrors] = useState({});
 
   const plotPresets = [
@@ -42,7 +44,7 @@ export function StepPlotDetails({ state, updateState, estimation }) {
     
     if (numFloors > newFloors.length) {
       for (let i = newFloors.length; i < numFloors; i++) {
-        const floorName = i === 1 ? 'First Floor (1F)' : i === 2 ? 'Second Floor (2F)' : i === 3 ? 'Third Floor (3F)' : `Floor ${i}`;
+        const floorName = i === 1 ? '1st Floor' : i === 2 ? '2nd Floor' : i === 3 ? '3rd Floor' : `${i}th Floor`;
         newFloors.push({
           id: `floor-${i}`,
           name: floorName,
@@ -96,7 +98,7 @@ export function StepPlotDetails({ state, updateState, estimation }) {
           <div>
             <div className="flex items-center space-x-2">
               <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider">
-                Jira US-01 & US-02
+                Site setup
               </span>
               <h2 className="text-xl font-extrabold text-slate-900">Step 1: Site & Building Setup</h2>
             </div>
@@ -114,11 +116,11 @@ export function StepPlotDetails({ state, updateState, estimation }) {
         </div>
       </div>
 
-      {/* Project Identity & Location Row (US-01) */}
+      {/* Project identity and site location */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
           <Building className="w-4 h-4 text-blue-800" />
-          <span>Project Identification & Site Location (US-01)</span>
+          <span>Project Identification & Site Location</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -141,23 +143,22 @@ export function StepPlotDetails({ state, updateState, estimation }) {
             />
           </div>
 
-          {/* Location Selector */}
+          {/* Location Selector (Physical Custom Input) */}
           <div className="sm:col-span-1">
-            <label className="text-xs font-bold text-gray-700 mb-1.5 flex items-center space-x-1.5">
-              <MapPin className="w-3.5 h-3.5 text-blue-800" />
-              <span>Project Location / City *</span>
+            <label className="text-xs font-bold text-gray-700 mb-1.5 flex items-center justify-between">
+              <span className="flex items-center space-x-1.5">
+                <MapPin className="w-3.5 h-3.5 text-blue-800" />
+                <span>Project Location / City *</span>
+              </span>
+              <span className="text-[10px] text-blue-800 font-semibold">Physical Entry</span>
             </label>
-            <select
-              value={state.city || 'bangalore'}
+            <input
+              type="text"
+              value={state.city || 'Bengaluru'}
               onChange={(e) => updateState({ city: e.target.value })}
-              className="w-full px-3.5 py-2.5 text-xs font-bold text-slate-900 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-stone-900 bg-white"
-            >
-              {CITIES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.multiplier === 1.0 ? '1.0x Base' : `${c.multiplier.toFixed(2)}x`})
-                </option>
-              ))}
-            </select>
+              placeholder="Enter your city (e.g. Bengaluru, Mumbai, Pune)"
+              className="w-full px-3.5 py-2.5 text-xs font-bold text-slate-900 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-stone-900 bg-slate-50/50"
+            />
           </div>
 
           {/* Area Unit Selector */}
@@ -179,11 +180,11 @@ export function StepPlotDetails({ state, updateState, estimation }) {
         </div>
       </div>
 
-      {/* Building & Construction Typology (US-02) */}
+      {/* Building and construction typology */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
           <HardHat className="w-4 h-4 text-blue-800" />
-          <span>Building Typology & Structural Construction Type (US-02)</span>
+          <span>Building Typology & Structural Construction Type</span>
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -249,7 +250,7 @@ export function StepPlotDetails({ state, updateState, estimation }) {
         </div>
       </div>
 
-      {/* Grid: Plot Dimensions & Floors (US-01, US-02) */}
+      {/* Plot dimensions and floor count */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left Column: Plot Dimensions & Presets (7 cols) */}
@@ -288,7 +289,7 @@ export function StepPlotDetails({ state, updateState, estimation }) {
             </div>
           </div>
 
-          {/* Custom Dimension Inputs with Validation (US-07) */}
+          {/* Custom dimension inputs with validation */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
               <label className="text-xs font-bold text-gray-700 mb-1.5 flex items-center justify-between">
@@ -508,7 +509,7 @@ export function StepPlotDetails({ state, updateState, estimation }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {Object.entries(TIER_BENCHMARKS).map(([tierKey, tierInfo]) => {
             const isSelected = (state.tier || 'standard') === tierKey;
             return (
@@ -534,7 +535,7 @@ export function StepPlotDetails({ state, updateState, estimation }) {
                   </span>
                   <h4 className="text-base font-extrabold text-slate-900">{tierInfo.name}</h4>
                   <div className="mt-2 text-slate-900 flex items-baseline space-x-1">
-                    <span className="text-xl font-extrabold">{formatCurrency(tierInfo.ratePerSqFt)}</span>
+                    <span className="text-xl font-extrabold">{isFreePlan ? '₹00' : formatCurrency(tierInfo.ratePerSqFt)}</span>
                     <span className="text-xs text-gray-500 font-medium">/ sq.ft</span>
                   </div>
                   <p className="text-xs text-gray-500 mt-2 leading-relaxed">{tierInfo.desc}</p>

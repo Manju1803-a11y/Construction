@@ -63,7 +63,7 @@ export function StepMaterials({ state, updateState, estimation }) {
       </div>
 
       {/* Package Benchmark Cards Switcher */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {Object.entries(TIER_BENCHMARKS).map(([tierKey, tierInfo]) => {
           const isSelected = state.tier === tierKey && !hasCustomSelections;
           return (

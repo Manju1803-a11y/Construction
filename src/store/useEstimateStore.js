@@ -9,6 +9,33 @@ const STORAGE_KEY_AUTH = 'buildiqo_ai_auth_user';
 const STORAGE_KEY_USERS = 'buildiqo_ai_registered_users';
 const STORAGE_KEY_LEADS = 'buildiqo_ai_customer_leads';
 const STORAGE_KEY_SUB = 'buildiqo_ai_active_subscription';
+const STORAGE_KEY_PAYMENTS = 'buildiqo_ai_customer_payments';
+
+export function getInitialPayments() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_PAYMENTS);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {
+    console.error('Error reading payments:', e);
+  }
+  return [
+    {
+      id: 'pay_demo_101',
+      userId: 'usr_demo_1',
+      userName: 'Ar. Rahul Sharma',
+      userEmail: 'rahul.architect@buildiqo.ai',
+      userPhone: '+91 98765 43210',
+      planId: 'pro',
+      planName: 'Professional Plan (₹4,999/mo)',
+      amount: '₹4,999',
+      screenshotUrl: '/payment-qr.jpg',
+      upiId: '8095586121@ybl',
+      status: 'pending',
+      submittedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+      notes: 'Paid via PhonePe. Ref UTR: 426890123456'
+    }
+  ];
+}
 
 export function getInitialState() {
   try {
@@ -165,6 +192,7 @@ let globalAuth = getAuthUser();
 let globalUsers = getRegisteredUsers();
 let globalLeads = getInitialLeads();
 let globalSub = getActiveSubscription();
+let globalPayments = getInitialPayments();
 let listeners = [];
 
 function notify() {
@@ -175,7 +203,8 @@ function notify() {
     auth: globalAuth,
     users: globalUsers,
     leads: globalLeads,
-    subscription: globalSub
+    subscription: globalSub,
+    payments: globalPayments
   }));
   try {
     localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(globalState));
@@ -189,6 +218,7 @@ function notify() {
     localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(globalUsers));
     localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(globalLeads));
     localStorage.setItem(STORAGE_KEY_SUB, JSON.stringify(globalSub));
+    localStorage.setItem(STORAGE_KEY_PAYMENTS, JSON.stringify(globalPayments));
   } catch (e) {
     console.error('Storage write error:', e);
   }
@@ -423,6 +453,99 @@ export function useEstimateStore() {
     notify();
   };
 
+  const submitPayment = ({ planId, planName, amount, screenshotUrl, notes }) => {
+    const newPayment = {
+      id: `pay_${Date.now()}`,
+      userId: globalAuth?.id || 'usr_guest',
+      userName: globalAuth?.name || 'Valued Customer',
+      userEmail: globalAuth?.email || 'customer@buildiqo.ai',
+      userPhone: globalAuth?.phone || '+91 99999 88888',
+      planId: planId || 'pro',
+      planName: planName || (planId === 'pro_ai' ? 'Pro AI Plan (₹8,999/mo)' : 'Professional Plan (₹4,999/mo)'),
+      amount: amount || (planId === 'pro_ai' ? '₹8,999' : '₹4,999'),
+      screenshotUrl: screenshotUrl || '/payment-qr.jpg',
+      upiId: '8095586121@ybl',
+      status: 'pending',
+      submittedAt: new Date().toISOString(),
+      notes: notes || 'UPI payment screenshot attached by customer.'
+    };
+
+    globalPayments = [newPayment, ...globalPayments];
+    globalSub = {
+      ...globalSub,
+      planId: newPayment.planId,
+      name: newPayment.planName,
+      paymentStatus: 'pending',
+      isPlanConfirmed: false,
+      pendingPayment: newPayment
+    };
+    notify();
+    return newPayment;
+  };
+
+  const approvePayment = (paymentId) => {
+    let approvedPayment = null;
+
+    globalPayments = globalPayments.map(p => {
+      if (p.id === paymentId) {
+        approvedPayment = { ...p, status: 'approved', approvedAt: new Date().toISOString() };
+        return approvedPayment;
+      }
+      return p;
+    });
+
+    if (approvedPayment) {
+      // If the current active user or pending payment matches
+      if (globalSub?.pendingPayment?.id === paymentId || globalAuth?.id === approvedPayment.userId || !globalAuth?.isAdmin) {
+        globalSub = {
+          ...globalSub,
+          planId: approvedPayment.planId,
+          name: approvedPayment.planName,
+          status: 'active',
+          paymentStatus: 'approved',
+          isPlanConfirmed: true,
+          pendingPayment: null
+        };
+        if (globalAuth) {
+          globalAuth = { ...globalAuth, hasSelectedPlan: true };
+        }
+      }
+
+      if (approvedPayment.userId) {
+        globalUsers = globalUsers.map(u => u.id === approvedPayment.userId ? { ...u, hasSelectedPlan: true } : u);
+      }
+    }
+
+    notify();
+  };
+
+  const rejectPayment = (paymentId, reason = 'Screenshot verification unsuccessful. Please re-upload or contact support.') => {
+    globalPayments = globalPayments.map(p => {
+      if (p.id === paymentId) {
+        return { ...p, status: 'rejected', rejectionReason: reason, rejectedAt: new Date().toISOString() };
+      }
+      return p;
+    });
+
+    if (globalSub?.pendingPayment?.id === paymentId) {
+      globalSub = {
+        ...globalSub,
+        paymentStatus: 'rejected',
+        rejectionReason: reason
+      };
+    }
+    notify();
+  };
+
+  const cancelPendingPayment = () => {
+    globalSub = {
+      ...globalSub,
+      paymentStatus: 'none',
+      pendingPayment: null
+    };
+    notify();
+  };
+
   const saveCurrentProject = (customName) => {
     const name = customName || globalState.projectName || 'My Home Estimation';
     const updatedState = { ...globalState, projectName: name };
@@ -496,6 +619,11 @@ export function useEstimateStore() {
     updateLeadStatus,
     deleteLead,
     updateSubscription,
+    payments: globalPayments,
+    submitPayment,
+    approvePayment,
+    rejectPayment,
+    cancelPendingPayment,
     saveCurrentProject,
     loadProject,
     deleteProject,

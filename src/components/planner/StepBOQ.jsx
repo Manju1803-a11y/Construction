@@ -80,7 +80,7 @@ export function StepBOQ({ state, updateState, estimation, onNavigateStep }) {
           <div>
             <div className="flex items-center space-x-2">
               <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider">
-                Jira US-05
+                Quantity schedule
               </span>
               <h2 className="text-xl font-extrabold text-slate-900">Step 4: Itemized Bill of Quantities (BOQ)</h2>
             </div>
@@ -174,6 +174,27 @@ export function StepBOQ({ state, updateState, estimation, onNavigateStep }) {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      <div className={`rounded-2xl p-4 border ${estimation.tradePackageCheck.passed ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold text-slate-900">Trade package reconciliation</p>
+            <p className="text-[11px] text-gray-600">8 packages vs. materials + labor + amenities + supervision/buffer</p>
+          </div>
+          <span className={`text-xs font-black ${estimation.tradePackageCheck.passed ? 'text-green-700' : 'text-red-700'}`}>
+            {estimation.tradePackageCheck.passed ? 'CHECK PASSED' : `CHECK FAILED: ${formatCurrency(estimation.tradePackageCheck.variance)}`}
+          </span>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <h3 className="text-sm font-bold text-slate-900">Statutory cost lines</h3>
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div><span className="text-gray-500 block">Works-contract GST ({estimation.gstRate}%)</span><span className="font-black">{formatCurrency(estimation.gst)}</span></div>
+          <div><span className="text-gray-500 block">BOCW labour cess ({estimation.labourCessRate}%)</span><span className="font-black">{formatCurrency(estimation.labourCess)}</span></div>
+          <div><span className="text-gray-500 block">Tax-inclusive estimate</span><span className="font-black text-blue-700">{formatCurrency(estimation.grandTotalCost)}</span></div>
         </div>
       </div>
 

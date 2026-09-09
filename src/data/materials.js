@@ -134,13 +134,6 @@ export const MATERIAL_CATEGORIES = [
 ];
 
 export const TIER_BENCHMARKS = {
-  essential: {
-    name: 'Essential Package',
-    badge: 'Budget Friendly',
-    ratePerSqFt: 1850,
-    desc: 'Cost-effective structural integrity with quality standard materials. Perfect for rental units or budget-conscious private homes.',
-    highlights: ['Fe 500D Steel', 'OPC/PPC Cement', 'Solid Concrete Blocks', '2x2 Vitrified Tiles', 'Anchor/Roma Switches', 'Sal Wood Frames']
-  },
   standard: {
     name: 'Standard Package',
     badge: 'Most Popular',
