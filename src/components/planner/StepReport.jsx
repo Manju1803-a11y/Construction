@@ -15,6 +15,7 @@ import {
   HardHat
 } from 'lucide-react';
 import { formatCurrency, formatNumber, useEstimateStore } from '../../store/useEstimateStore';
+import { ExportOptionsBar } from '../common/ExportOptionsBar';
 
 export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep }) {
   const { saveCurrentProject, captureCustomerLead, currentUser } = useEstimateStore();
@@ -125,6 +126,29 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Export Options Bar (PDF, Excel, DXF, WhatsApp) - matching UI reference */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-3 no-print">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <div>
+            <span className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center space-x-1.5">
+              <span>Export Estimation Files</span>
+              <span className="text-[10px] text-blue-700 font-bold px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200">
+                Instant Download
+              </span>
+            </span>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Download formal PDF report, itemized Excel BOQ, AutoCAD DXF architectural floor plan, or share summary to WhatsApp.
+            </p>
+          </div>
+          <span className="text-[10px] text-slate-400 font-mono hidden md:block">
+            IS 456:2000 & IS 13920:2016 Compliant
+          </span>
+        </div>
+
+        {/* 4 Export Buttons (PDF, Excel, DXF, WhatsApp) */}
+        <ExportOptionsBar state={state} estimation={estimation} />
       </div>
 
       {/* Printable Report Document Card */}
@@ -347,6 +371,19 @@ export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep
           </ul>
         </div>
 
+      </div>
+
+      {/* Bottom Export Options Bar (No-Print) */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-3 no-print">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-800">
+            Export or Share This Estimation
+          </span>
+          <span className="text-[11px] text-slate-500 font-medium">
+            Available in PDF, Excel, DXF & WhatsApp
+          </span>
+        </div>
+        <ExportOptionsBar state={state} estimation={estimation} />
       </div>
 
     </div>
