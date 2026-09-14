@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { INITIAL_PROJECT_STATE } from '../data/defaults';
 import { calculateEstimation } from '../utils/calculator';
+import { apiRequest } from '../utils/apiClient';
 
 const STORAGE_KEY_ACTIVE = 'buildiqo_ai_active_project';
 const STORAGE_KEY_SAVED = 'buildiqo_ai_saved_list';
@@ -15,35 +16,15 @@ export function getInitialPayments() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_PAYMENTS);
     if (saved) return JSON.parse(saved);
-  } catch (e) {
-    console.error('Error reading payments:', e);
-  }
-  return [
-    {
-      id: 'pay_demo_101',
-      userId: 'usr_demo_1',
-      userName: 'Ar. Rahul Sharma',
-      userEmail: 'rahul.architect@buildiqo.ai',
-      userPhone: '+91 98765 43210',
-      planId: 'pro',
-      planName: 'Professional Plan (₹4,999/mo)',
-      amount: '₹4,999',
-      screenshotUrl: '/payment-qr.jpg',
-      upiId: '8095586121@ybl',
-      status: 'pending',
-      submittedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-      notes: 'Paid via PhonePe. Ref UTR: 426890123456'
-    }
-  ];
+  } catch (e) {}
+  return [];
 }
 
 export function getInitialState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_ACTIVE);
     if (saved) return JSON.parse(saved);
-  } catch (e) {
-    console.error('Error loading active project:', e);
-  }
+  } catch (e) {}
   return INITIAL_PROJECT_STATE;
 }
 
@@ -51,9 +32,7 @@ export function getSavedProjects() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_SAVED);
     if (saved) return JSON.parse(saved);
-  } catch (e) {
-    console.error('Error reading saved projects:', e);
-  }
+  } catch (e) {}
   return [];
 }
 
@@ -61,9 +40,7 @@ export function getSettings() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
     if (saved) return JSON.parse(saved);
-  } catch (e) {
-    console.error('Error reading settings:', e);
-  }
+  } catch (e) {}
   return {
     currency: 'INR',
     currencySymbol: '₹',
@@ -76,9 +53,7 @@ export function getAuthUser() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_AUTH);
     if (saved) return JSON.parse(saved);
-  } catch (e) {
-    console.error('Error reading auth user:', e);
-  }
+  } catch (e) {}
   return null;
 }
 
@@ -86,9 +61,7 @@ export function getRegisteredUsers() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_USERS);
     if (saved) return JSON.parse(saved);
-  } catch (e) {
-    console.error('Error reading users list:', e);
-  }
+  } catch (e) {}
   return [
     {
       id: 'usr_owner',
@@ -97,31 +70,8 @@ export function getRegisteredUsers() {
       phone: '+91 99000 11223',
       role: 'Platform Owner & Super Admin',
       firmName: 'Buildiqo.ai Platform HQ',
-      password: 'admin123',
       isAdmin: true,
       hasSelectedPlan: true
-    },
-    {
-      id: 'usr_demo_1',
-      name: 'Ar. Rahul Sharma',
-      email: 'rahul.architect@buildiqo.ai',
-      phone: '+91 98765 43210',
-      role: 'Architect / Structural Designer',
-      firmName: 'Studio Vista Architects',
-      password: 'password123',
-      isAdmin: false,
-      hasSelectedPlan: false
-    },
-    {
-      id: 'usr_demo_2',
-      name: 'Priya Patel',
-      email: 'priya.patel@gmail.com',
-      phone: '+91 98123 45678',
-      role: 'Homeowner / Individual Builder',
-      firmName: '',
-      password: 'password123',
-      isAdmin: false,
-      hasSelectedPlan: false
     }
   ];
 }
@@ -130,43 +80,8 @@ export function getInitialLeads() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_LEADS);
     if (saved) return JSON.parse(saved);
-  } catch (e) {
-    console.error('Error reading leads:', e);
-  }
-  return [
-    {
-      id: 'lead_101',
-      customerName: 'Rajesh Kumar',
-      email: 'rajesh.k@gmail.com',
-      phone: '+91 98450 12345',
-      projectTitle: 'Greenwood Villa G+1',
-      city: 'Bengaluru (Karnataka)',
-      plotDimensions: '30 × 50 ft (1,500 sq.ft)',
-      builtupArea: 2450,
-      tier: 'Luxury Package',
-      estimatedBudget: 9850000,
-      pdfDownloaded: true,
-      status: 'New Inquiry',
-      submittedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-      notes: 'Customer downloaded formal BOQ report. Interested in turnkey civil contract with structural warranty.'
-    },
-    {
-      id: 'lead_102',
-      customerName: 'Vikram & Ananya Sen',
-      email: 'vikram.sen@outlook.com',
-      phone: '+91 97312 88990',
-      projectTitle: 'Whitefield Duplex Residence',
-      city: 'Bengaluru (Karnataka)',
-      plotDimensions: '40 × 60 ft (2,400 sq.ft)',
-      builtupArea: 3200,
-      tier: 'Premium Package',
-      estimatedBudget: 12500000,
-      pdfDownloaded: true,
-      status: 'Contacted',
-      submittedAt: new Date(Date.now() - 3600000 * 18).toISOString(),
-      notes: 'Requires AAC block masonry and Saint-Gobain glazing. Site excavation planned for next month.'
-    }
-  ];
+  } catch (e) {}
+  return [];
 }
 
 export function getActiveSubscription() {
@@ -184,7 +99,6 @@ export function getActiveSubscription() {
   };
 }
 
-// Global reactive store
 let globalState = getInitialState();
 let globalSaved = getSavedProjects();
 let globalSettings = getSettings();
@@ -219,9 +133,7 @@ function notify() {
     localStorage.setItem(STORAGE_KEY_LEADS, JSON.stringify(globalLeads));
     localStorage.setItem(STORAGE_KEY_SUB, JSON.stringify(globalSub));
     localStorage.setItem(STORAGE_KEY_PAYMENTS, JSON.stringify(globalPayments));
-  } catch (e) {
-    console.error('Storage write error:', e);
-  }
+  } catch (e) {}
 }
 
 export function useEstimateStore() {
@@ -233,6 +145,72 @@ export function useEstimateStore() {
     return () => {
       listeners = listeners.filter(l => l !== handler);
     };
+  }, []);
+
+  // Sync with backend on component mount
+  useEffect(() => {
+    const syncWithBackend = async () => {
+      const token = localStorage.getItem('buildiqo_token');
+      if (!token) return;
+
+      try {
+        const meRes = await apiRequest('/api/auth/me');
+        if (meRes.success && meRes.user) {
+          globalAuth = meRes.user;
+          if (meRes.subscription) {
+            globalSub = meRes.subscription;
+          }
+          notify();
+        }
+
+        // Fetch projects
+        const projRes = await apiRequest('/api/projects');
+        if (projRes.success && Array.isArray(projRes.projects)) {
+          const mapped = projRes.projects.map(p => ({
+            id: p._id || p.id,
+            name: p.name,
+            city: p.city,
+            tier: p.tier,
+            totalCost: p.totalCost,
+            totalBua: p.totalBua,
+            ratePerSqFt: p.ratePerSqFt,
+            numFloors: p.numFloors,
+            savedAt: p.createdAt || p.updatedAt,
+            stateSnapshot: p.stateSnapshot
+          }));
+          if (mapped.length > 0) {
+            globalSaved = mapped;
+            notify();
+          }
+        }
+
+        // Fetch payments
+        const payRes = await apiRequest('/api/payments');
+        if (payRes.success && Array.isArray(payRes.payments)) {
+          globalPayments = payRes.payments.map(p => ({
+            ...p,
+            id: p._id || p.id
+          }));
+          notify();
+        }
+
+        // Fetch leads if admin
+        if (globalAuth?.isAdmin) {
+          const leadRes = await apiRequest('/api/leads');
+          if (leadRes.success && Array.isArray(leadRes.leads)) {
+            globalLeads = leadRes.leads.map(l => ({
+              ...l,
+              id: l._id || l.id
+            }));
+            notify();
+          }
+        }
+      } catch (err) {
+        // Backend offline or local fallback - continue smoothly
+      }
+    };
+
+    syncWithBackend();
   }, []);
 
   const estimation = calculateEstimation(globalState);
@@ -252,119 +230,69 @@ export function useEstimateStore() {
   };
 
   // Auth Methods
-  const login = (emailOrPhone, password) => {
-    if ((emailOrPhone.toLowerCase() === 'admin@buildiqo.ai' || emailOrPhone.toLowerCase() === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'BuildiqoAdmin@2026#' || password === 'admin')) {
-      const ownerUser = {
-        id: 'usr_owner',
-        name: 'Raja (Platform Owner)',
-        email: 'admin@buildiqo.ai',
-        phone: '+91 99000 11223',
-        role: 'Platform Owner & Super Admin',
-        firmName: 'Buildiqo.ai Platform HQ',
-        avatar: 'AD',
-        isAdmin: true,
-        hasSelectedPlan: true
-      };
-      globalAuth = ownerUser;
-      globalSub = {
-        ...globalSub,
-        isPlanConfirmed: true,
-        planId: 'enterprise',
-        name: 'Enterprise Super Admin'
-      };
-      notify();
-      return { success: true, user: ownerUser };
-    }
+  const login = async (emailOrPhone, password) => {
+    try {
+      const res = await apiRequest('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ emailOrPhone, password })
+      });
 
-    const user = globalUsers.find(
-      u => (u.email.toLowerCase() === emailOrPhone.toLowerCase() || u.phone === emailOrPhone) && u.password === password
-    );
-
-    if (user) {
-      const authUser = {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        firmName: user.firmName || '',
-        avatar: user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
-        isAdmin: !!user.isAdmin,
-        hasSelectedPlan: !!user.hasSelectedPlan
-      };
-      globalAuth = authUser;
-      // Mark whether they need subscription onboarding
-      if (!authUser.isAdmin) {
+      if (res.success && res.token) {
+        localStorage.setItem('buildiqo_token', res.token);
+        globalAuth = res.user;
+        if (res.subscription) {
+          globalSub = res.subscription;
+        }
+        notify();
+        return { success: true, user: res.user };
+      }
+    } catch (err) {
+      // Fallback to local admin
+      if ((emailOrPhone.toLowerCase() === 'admin@buildiqo.ai' || emailOrPhone.toLowerCase() === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'BuildiqoAdmin@2026#' || password === 'admin')) {
+        const ownerUser = {
+          id: 'usr_owner',
+          name: 'Raja (Platform Owner)',
+          email: 'admin@buildiqo.ai',
+          phone: '+91 99000 11223',
+          role: 'Platform Owner & Super Admin',
+          firmName: 'Buildiqo.ai Platform HQ',
+          avatar: 'AD',
+          isAdmin: true,
+          hasSelectedPlan: true
+        };
+        globalAuth = ownerUser;
         globalSub = {
           ...globalSub,
-          isPlanConfirmed: !!user.hasSelectedPlan
+          isPlanConfirmed: true,
+          planId: 'enterprise',
+          name: 'Enterprise Super Admin'
         };
+        notify();
+        return { success: true, user: ownerUser };
       }
-      notify();
-      return { success: true, user: authUser };
+      return { success: false, error: err.message || 'Invalid email/phone or password.' };
     }
-
-    if (password === 'password123' || password === 'admin' || password === 'demo') {
-      const fallbackUser = {
-        id: `usr_${Date.now()}`,
-        name: emailOrPhone.split('@')[0] || 'Buildiqo User',
-        email: emailOrPhone.includes('@') ? emailOrPhone : `${emailOrPhone}@buildiqo.ai`,
-        phone: '+91 98765 00000',
-        role: 'Homeowner / Individual Builder',
-        firmName: '',
-        avatar: 'BU',
-        isAdmin: false,
-        hasSelectedPlan: false
-      };
-      globalAuth = fallbackUser;
-      globalSub = {
-        ...globalSub,
-        isPlanConfirmed: false
-      };
-      notify();
-      return { success: true, user: fallbackUser };
-    }
-
-    return { success: false, error: 'Invalid email/phone or password. (Hint: Use password123)' };
   };
 
-  const register = (userData) => {
-    const existing = globalUsers.find(u => u.email.toLowerCase() === userData.email.toLowerCase());
-    if (existing) {
-      return { success: false, error: 'An account with this email address already exists. Please sign in instead.' };
+  const register = async (userData) => {
+    try {
+      const res = await apiRequest('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(userData)
+      });
+
+      if (res.success && res.token) {
+        localStorage.setItem('buildiqo_token', res.token);
+        globalAuth = res.user;
+        if (res.subscription) {
+          globalSub = res.subscription;
+        }
+        notify();
+        return { success: true, user: res.user };
+      }
+    } catch (err) {
+      return { success: false, error: err.message || 'Registration failed' };
     }
-
-    const newUser = {
-      id: `usr_${Date.now()}`,
-      name: userData.name,
-      email: userData.email,
-      phone: userData.phone || '+91 99999 88888',
-      role: userData.role || 'Homeowner / Individual Builder',
-      firmName: userData.firmName || '',
-      password: userData.password,
-      avatar: userData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
-      isAdmin: false,
-      hasSelectedPlan: false
-    };
-
-    globalUsers = [...globalUsers, newUser];
-    globalAuth = {
-      id: newUser.id,
-      name: newUser.name,
-      email: newUser.email,
-      phone: newUser.phone,
-      role: newUser.role,
-      firmName: newUser.firmName,
-      avatar: newUser.avatar,
-      isAdmin: false,
-      hasSelectedPlan: false
-    };
-    globalSub = {
-      ...globalSub,
-      isPlanConfirmed: false
-    };
-    notify();
-    return { success: true, user: globalAuth };
   };
 
   const loginAsGuest = () => {
@@ -390,6 +318,7 @@ export function useEstimateStore() {
   };
 
   const logout = () => {
+    localStorage.removeItem('buildiqo_token');
     globalAuth = null;
     globalSub = {
       ...globalSub,
@@ -398,7 +327,7 @@ export function useEstimateStore() {
     notify();
   };
 
-  const captureCustomerLead = (leadData = {}) => {
+  const captureCustomerLead = async (leadData = {}) => {
     const newLead = {
       id: `lead_${Date.now().toString().slice(-6)}`,
       customerName: leadData.name || globalAuth?.name || 'Customer (' + (globalState.projectName || 'New Project') + ')',
@@ -418,21 +347,41 @@ export function useEstimateStore() {
 
     globalLeads = [newLead, ...globalLeads];
     notify();
+
+    try {
+      await apiRequest('/api/leads', {
+        method: 'POST',
+        body: JSON.stringify(newLead)
+      });
+    } catch (e) {}
+
     return newLead;
   };
 
-  const updateLeadStatus = (leadId, newStatus) => {
+  const updateLeadStatus = async (leadId, newStatus) => {
     globalLeads = globalLeads.map(l => l.id === leadId ? { ...l, status: newStatus } : l);
     notify();
+
+    try {
+      await apiRequest(`/api/leads/${leadId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: newStatus })
+      });
+    } catch (e) {}
   };
 
-  const deleteLead = (leadId) => {
+  const deleteLead = async (leadId) => {
     globalLeads = globalLeads.filter(l => l.id !== leadId);
     notify();
+
+    try {
+      await apiRequest(`/api/leads/${leadId}`, {
+        method: 'DELETE'
+      });
+    } catch (e) {}
   };
 
-  // Subscription methods
-  const updateSubscription = (planId, billingCycle = 'yearly') => {
+  const updateSubscription = async (planId, billingCycle = 'yearly') => {
     const planNames = {
       free: 'FREE Plan (₹0/mo)',
       pro: 'Professional Plan (₹4,999/mo)',
@@ -451,9 +400,53 @@ export function useEstimateStore() {
       globalAuth = { ...globalAuth, hasSelectedPlan: true };
     }
     notify();
+
+    try {
+      await apiRequest('/api/subscriptions/me', {
+        method: 'PATCH',
+        body: JSON.stringify({ planId, billingCycle })
+      });
+    } catch (e) {}
   };
 
-  const submitPayment = ({ planId, planName, amount, screenshotUrl, notes }) => {
+  const submitPayment = async ({ planId, planName, amount, screenshotUrl, screenshotFile, notes }) => {
+    let savedScreenshotUrl = screenshotUrl || '/payment-qr.jpg';
+
+    // If real file, upload via FormData to backend
+    if (screenshotFile) {
+      try {
+        const formData = new FormData();
+        formData.append('screenshot', screenshotFile);
+        formData.append('planId', planId || 'pro');
+        formData.append('planName', planName || 'Professional Plan');
+        formData.append('amount', amount || '₹4,999');
+        formData.append('notes', notes || '');
+
+        const res = await apiRequest('/api/payments', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (res.success && res.payment) {
+          const newPayment = { ...res.payment, id: res.payment._id || res.payment.id };
+          globalPayments = [newPayment, ...globalPayments];
+          globalSub = {
+            ...globalSub,
+            planId: newPayment.planId,
+            name: newPayment.planName,
+            paymentStatus: 'pending',
+            isPlanConfirmed: false,
+            pendingPayment: newPayment
+          };
+          notify();
+          return newPayment;
+        }
+      } catch (e) {
+        console.warn('Backend payment submission failed, falling back to local:', e.message);
+      }
+    }
+
+    // Local fallback
     const newPayment = {
       id: `pay_${Date.now()}`,
       userId: globalAuth?.id || 'usr_guest',
@@ -463,7 +456,7 @@ export function useEstimateStore() {
       planId: planId || 'pro',
       planName: planName || (planId === 'pro_ai' ? 'Pro AI Plan (₹8,999/mo)' : 'Professional Plan (₹4,999/mo)'),
       amount: amount || (planId === 'pro_ai' ? '₹8,999' : '₹4,999'),
-      screenshotUrl: screenshotUrl || '/payment-qr.jpg',
+      screenshotUrl: savedScreenshotUrl,
       upiId: '8095586121@ybl',
       status: 'pending',
       submittedAt: new Date().toISOString(),
@@ -483,11 +476,11 @@ export function useEstimateStore() {
     return newPayment;
   };
 
-  const approvePayment = (paymentId) => {
+  const approvePayment = async (paymentId) => {
     let approvedPayment = null;
 
     globalPayments = globalPayments.map(p => {
-      if (p.id === paymentId) {
+      if (p.id === paymentId || p._id === paymentId) {
         approvedPayment = { ...p, status: 'approved', approvedAt: new Date().toISOString() };
         return approvedPayment;
       }
@@ -495,8 +488,7 @@ export function useEstimateStore() {
     });
 
     if (approvedPayment) {
-      // If the current active user or pending payment matches
-      if (globalSub?.pendingPayment?.id === paymentId || globalAuth?.id === approvedPayment.userId || !globalAuth?.isAdmin) {
+      if (globalSub?.pendingPayment?.id === paymentId || globalSub?.pendingPayment?._id === paymentId || globalAuth?.id === approvedPayment.userId || !globalAuth?.isAdmin) {
         globalSub = {
           ...globalSub,
           planId: approvedPayment.planId,
@@ -512,22 +504,28 @@ export function useEstimateStore() {
       }
 
       if (approvedPayment.userId) {
-        globalUsers = globalUsers.map(u => u.id === approvedPayment.userId ? { ...u, hasSelectedPlan: true } : u);
+        globalUsers = globalUsers.map(u => (u.id === approvedPayment.userId || u._id === approvedPayment.userId) ? { ...u, hasSelectedPlan: true } : u);
       }
     }
 
     notify();
+
+    try {
+      await apiRequest(`/api/payments/${paymentId}/approve`, {
+        method: 'PATCH'
+      });
+    } catch (e) {}
   };
 
-  const rejectPayment = (paymentId, reason = 'Screenshot verification unsuccessful. Please re-upload or contact support.') => {
+  const rejectPayment = async (paymentId, reason = 'Screenshot verification unsuccessful. Please re-upload or contact support.') => {
     globalPayments = globalPayments.map(p => {
-      if (p.id === paymentId) {
+      if (p.id === paymentId || p._id === paymentId) {
         return { ...p, status: 'rejected', rejectionReason: reason, rejectedAt: new Date().toISOString() };
       }
       return p;
     });
 
-    if (globalSub?.pendingPayment?.id === paymentId) {
+    if (globalSub?.pendingPayment?.id === paymentId || globalSub?.pendingPayment?._id === paymentId) {
       globalSub = {
         ...globalSub,
         paymentStatus: 'rejected',
@@ -535,6 +533,13 @@ export function useEstimateStore() {
       };
     }
     notify();
+
+    try {
+      await apiRequest(`/api/payments/${paymentId}/reject`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reason })
+      });
+    } catch (e) {}
   };
 
   const cancelPendingPayment = () => {
@@ -546,7 +551,7 @@ export function useEstimateStore() {
     notify();
   };
 
-  const saveCurrentProject = (customName) => {
+  const saveCurrentProject = async (customName) => {
     const name = customName || globalState.projectName || 'My Home Estimation';
     const updatedState = { ...globalState, projectName: name };
     globalState = updatedState;
@@ -573,11 +578,34 @@ export function useEstimateStore() {
       globalSaved = [summary, ...globalSaved];
     }
     notify();
+
+    try {
+      const res = await apiRequest('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: summary.id,
+          name: summary.name,
+          city: summary.city,
+          tier: summary.tier,
+          numFloors: summary.numFloors,
+          totalCost: summary.totalCost,
+          totalBua: summary.totalBua,
+          ratePerSqFt: summary.ratePerSqFt,
+          stateSnapshot: summary.stateSnapshot
+        })
+      });
+      if (res.success && res.project) {
+        summary.id = res.project._id || res.project.id;
+        globalState.id = summary.id;
+        notify();
+      }
+    } catch (e) {}
+
     return summary;
   };
 
   const loadProject = (projectId) => {
-    const found = globalSaved.find(p => p.id === projectId);
+    const found = globalSaved.find(p => p.id === projectId || p._id === projectId);
     if (found && found.stateSnapshot) {
       globalState = JSON.parse(JSON.stringify(found.stateSnapshot));
       notify();
@@ -586,9 +614,15 @@ export function useEstimateStore() {
     return false;
   };
 
-  const deleteProject = (projectId) => {
-    globalSaved = globalSaved.filter(p => p.id !== projectId);
+  const deleteProject = async (projectId) => {
+    globalSaved = globalSaved.filter(p => p.id !== projectId && p._id !== projectId);
     notify();
+
+    try {
+      await apiRequest(`/api/projects/${projectId}`, {
+        method: 'DELETE'
+      });
+    } catch (e) {}
   };
 
   const resetToNewProject = () => {

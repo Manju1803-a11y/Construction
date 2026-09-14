@@ -16,7 +16,7 @@ import { useEstimateStore } from '../../store/useEstimateStore';
 
 export function PaymentModal({ isOpen, onClose, selectedPlan, onPaymentSubmitted }) {
   const { submitPayment, currentUser } = useEstimateStore();
-  const [copied, setCopied] = useState(false);
+  const [screenshotFile, setScreenshotFile] = useState(null);
   const [screenshotPreview, setScreenshotPreview] = useState(null);
   const [screenshotName, setScreenshotName] = useState('');
   const [transactionNote, setTransactionNote] = useState('');
@@ -51,6 +51,7 @@ export function PaymentModal({ isOpen, onClose, selectedPlan, onPaymentSubmitted
     }
 
     setError('');
+    setScreenshotFile(file);
     setScreenshotName(file.name);
 
     const reader = new FileReader();
@@ -60,7 +61,7 @@ export function PaymentModal({ isOpen, onClose, selectedPlan, onPaymentSubmitted
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!screenshotPreview) {
       setError('Please attach your payment screenshot before submitting for verification.');
@@ -69,11 +70,12 @@ export function PaymentModal({ isOpen, onClose, selectedPlan, onPaymentSubmitted
 
     setIsSubmitting(true);
     try {
-      submitPayment({
+      await submitPayment({
         planId: plan.id,
         planName: plan.name,
         amount: plan.price,
         screenshotUrl: screenshotPreview,
+        screenshotFile: screenshotFile,
         notes: transactionNote || `Screenshot uploaded: ${screenshotName}`
       });
 
@@ -84,7 +86,7 @@ export function PaymentModal({ isOpen, onClose, selectedPlan, onPaymentSubmitted
         onClose();
       }
     } catch (err) {
-      setError('Failed to submit payment. Please try again.');
+      setError(err.message || 'Failed to submit payment. Please try again.');
       setIsSubmitting(false);
     }
   };
