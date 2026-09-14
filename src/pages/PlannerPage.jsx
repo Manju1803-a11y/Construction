@@ -34,7 +34,7 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
 
   const isFreePlan = subscription?.planId === 'free';
 
-  const steps = [
+  const allSteps = [
     { id: 1, name: 'Plot & Setup', icon: Ruler, desc: 'Land dimensions & location' },
     { id: 2, name: 'Spaces & Layout', icon: Layers, desc: 'Rooms & carpet area' },
     { id: 3, name: 'Specifications', icon: Sparkles, desc: 'Materials & finishes' },
@@ -43,8 +43,16 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
     { id: 6, name: 'Summary Report', icon: FileCheck2, desc: 'Print & export schedule' }
   ];
 
+  // For Free plan: only Plot & Setup and Summary Report are visible to the customer
+  const steps = isFreePlan 
+    ? [
+        { id: 1, name: 'Plot & Setup', icon: Ruler, desc: 'Land dimensions & location' },
+        { id: 6, name: 'Summary Report', icon: FileCheck2, desc: 'Print & export schedule' }
+      ]
+    : allSteps;
+
   const handleStepClick = (stepId) => {
-    if (isFreePlan && stepId > 1) {
+    if (isFreePlan && stepId !== 1 && stepId !== 6) {
       setShowUpgradeModal(true);
       return;
     }
@@ -54,7 +62,15 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
 
   const handleNext = () => {
     if (isFreePlan && currentStep === 1) {
-      setShowUpgradeModal(true);
+      setCurrentStep(6);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      } catch (e) {}
       return;
     }
     if (currentStep < 6) {
@@ -75,6 +91,11 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
   };
 
   const handlePrev = () => {
+    if (isFreePlan && currentStep === 6) {
+      setCurrentStep(1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -91,13 +112,11 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
       
       {/* Top Stepper Navigation Header */}
       <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm no-print">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-          {steps.map((step) => {
-            const isCompleted = currentStep > step.id;
+        <div className={`grid gap-2 sm:gap-3 ${isFreePlan ? 'grid-cols-2 max-w-xl mx-auto' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'}`}>
+          {steps.map((step, sIdx) => {
+            const isCompleted = isFreePlan ? (currentStep === 6 && step.id === 1) : (currentStep > step.id);
             const isCurrent = currentStep === step.id;
             const StepIcon = step.icon;
-
-            const isLocked = isFreePlan && step.id > 1;
 
             return (
               <button
@@ -108,8 +127,6 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
                     ? 'bg-blue-600 text-white border-stone-900 shadow-md ring-2 ring-stone-900/20'
                     : isCompleted
                     ? 'bg-blue-50/60 border-blue-200 text-slate-900 hover:bg-blue-50'
-                    : isLocked
-                    ? 'bg-slate-50/60 border-slate-200 text-gray-400 hover:bg-slate-100'
                     : 'bg-slate-50/70 border-slate-200 text-gray-500 hover:bg-slate-100/60'
                 }`}
               >
@@ -118,26 +135,17 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
                     ? 'bg-slate-900 text-amber-200'
                     : isCompleted
                     ? 'bg-amber-200 text-blue-700'
-                    : isLocked
-                    ? 'bg-slate-200 text-slate-500'
                     : 'bg-slate-100 text-gray-500'
                 }`}>
-                  {isLocked ? (
-                    <Lock className="w-3.5 h-3.5 text-slate-600" />
-                  ) : isCompleted ? (
+                  {isCompleted ? (
                     <CheckCircle2 className="w-4 h-4 text-blue-700" />
                   ) : (
-                    step.id
+                    isFreePlan ? sIdx + 1 : step.id
                   )}
                 </div>
                 <div className="overflow-hidden flex-1">
                   <div className="flex items-center space-x-1">
                     <span className="text-xs font-extrabold block truncate">{step.name}</span>
-                    {isLocked && (
-                      <span className="text-[9px] font-black uppercase px-1 rounded bg-amber-100 text-amber-800">
-                        Pro
-                      </span>
-                    )}
                   </div>
                   <span className={`text-[10px] block truncate ${isCurrent ? 'text-amber-200' : 'text-gray-400'}`}>
                     {step.desc}
@@ -212,10 +220,10 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
               </span>
               <div className="flex items-baseline space-x-2">
                 <span className="text-xl font-black text-slate-900">
-                  {isFreePlan ? '₹00' : formatCurrency(estimation.grandTotalCost)}
+                  {(isFreePlan && currentStep === 6) ? '₹00' : formatCurrency(estimation.grandTotalCost)}
                 </span>
                 <span className="text-xs font-semibold text-gray-500">
-                  ({isFreePlan ? '₹00' : formatCurrency(estimation.costPerSqFt)} / sq.ft)
+                  ({(isFreePlan && currentStep === 6) ? '₹00' : formatCurrency(estimation.costPerSqFt)} / sq.ft)
                 </span>
               </div>
             </div>
@@ -256,13 +264,13 @@ export function PlannerPage({ setRoute, onOpenSavedModal }) {
               >
                 {isFreePlan && currentStep === 1 ? (
                   <>
-                    <Lock className="w-3.5 h-3.5 text-amber-200" />
-                    <span>Unlock Spaces & Layout</span>
+                    <FileCheck2 className="w-3.5 h-3.5 text-amber-200" />
+                    <span>View Summary Report</span>
                     <ArrowRight className="w-4 h-4 text-amber-200" />
                   </>
                 ) : (
                   <>
-                    <span>Continue to {steps[currentStep]?.name}</span>
+                    <span>Continue to {allSteps[currentStep]?.name}</span>
                     <ArrowRight className="w-4 h-4 text-amber-200" />
                   </>
                 )}

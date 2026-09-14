@@ -535,7 +535,7 @@ export function StepPlotDetails({ state, updateState, estimation }) {
                   </span>
                   <h4 className="text-base font-extrabold text-slate-900">{tierInfo.name}</h4>
                   <div className="mt-2 text-slate-900 flex items-baseline space-x-1">
-                    <span className="text-xl font-extrabold">{isFreePlan ? '₹00' : formatCurrency(tierInfo.ratePerSqFt)}</span>
+                    <span className="text-xl font-extrabold">{formatCurrency(tierInfo.ratePerSqFt)}</span>
                     <span className="text-xs text-gray-500 font-medium">/ sq.ft</span>
                   </div>
                   <p className="text-xs text-gray-500 mt-2 leading-relaxed">{tierInfo.desc}</p>

@@ -18,9 +18,13 @@ import { formatCurrency, formatNumber, useEstimateStore } from '../../store/useE
 import { ExportOptionsBar } from '../common/ExportOptionsBar';
 
 export function StepReport({ state, estimation, onOpenSavedModal, onNavigateStep }) {
-  const { saveCurrentProject, captureCustomerLead, currentUser } = useEstimateStore();
+  const { saveCurrentProject, captureCustomerLead, currentUser, subscription } = useEstimateStore();
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+
+  const isFreePlan = subscription?.planId === 'free';
+  const displayPrice = (val) => isFreePlan ? '₹00' : formatCurrency(val);
 
   const handleSave = () => {
     saveCurrentProject(state.projectName || 'My Dream Residence');
