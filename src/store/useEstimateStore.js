@@ -247,80 +247,7 @@ export function useEstimateStore() {
         return { success: true, user: res.user };
       }
     } catch (err) {
-      // Check existing users in local list
-      const user = globalUsers.find(
-        u => (u.email.toLowerCase() === emailOrPhone.toLowerCase() || u.phone === emailOrPhone) && u.password === password
-      );
-      if (user) {
-        const authUser = {
-          id: user.id || user._id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          firmName: user.firmName || '',
-          avatar: user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
-          isAdmin: !!user.isAdmin,
-          hasSelectedPlan: !!user.hasSelectedPlan
-        };
-        globalAuth = authUser;
-        if (!authUser.isAdmin) {
-          globalSub = {
-            ...globalSub,
-            isPlanConfirmed: !!user.hasSelectedPlan
-          };
-        }
-        notify();
-        return { success: true, user: authUser };
-      }
-
-      // Fallback to local admin
-      if ((emailOrPhone.toLowerCase() === 'admin@buildiqo.ai' || emailOrPhone.toLowerCase() === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'BuildiqoAdmin@2026#' || password === 'admin')) {
-        const ownerUser = {
-          id: 'usr_owner',
-          name: 'Raja (Platform Owner)',
-          email: 'admin@buildiqo.ai',
-          phone: '+91 99000 11223',
-          role: 'Platform Owner & Super Admin',
-          firmName: 'Buildiqo.ai Platform HQ',
-          avatar: 'AD',
-          isAdmin: true,
-          hasSelectedPlan: true
-        };
-        globalAuth = ownerUser;
-        globalSub = {
-          ...globalSub,
-          isPlanConfirmed: true,
-          planId: 'enterprise',
-          name: 'Enterprise Super Admin'
-        };
-        notify();
-        return { success: true, user: ownerUser };
-      }
-
-      // Demo/fallback user
-      if (password === 'password123' || password === 'admin' || password === 'demo') {
-        const fallbackUser = {
-          id: `usr_${Date.now()}`,
-          name: emailOrPhone.split('@')[0] || 'Buildiqo User',
-          email: emailOrPhone.includes('@') ? emailOrPhone : `${emailOrPhone}@buildiqo.ai`,
-          phone: '+91 98765 00000',
-          role: 'Homeowner / Individual Builder',
-          firmName: '',
-          avatar: 'BU',
-          isAdmin: false,
-          hasSelectedPlan: false
-        };
-        globalAuth = fallbackUser;
-        globalSub = {
-          ...globalSub,
-          isPlanConfirmed: false
-        };
-        notify();
-        return { success: true, user: fallbackUser };
-      }
-
-      return { success: false, error: err.message || 'Invalid email/phone or password.' };
+      return { success: false, error: err.message || 'Unable to sign in. Please try again.' };
     }
   };
 
@@ -341,43 +268,7 @@ export function useEstimateStore() {
         return { success: true, user: res.user };
       }
     } catch (err) {
-      // Offline fallback: save locally
-      const existing = globalUsers.find(u => u.email.toLowerCase() === userData.email.toLowerCase());
-      if (existing) {
-        return { success: false, error: 'An account with this email address already exists. Please sign in instead.' };
-      }
-
-      const newUser = {
-        id: `usr_${Date.now()}`,
-        name: userData.name,
-        email: userData.email,
-        phone: userData.phone || '+91 99999 88888',
-        role: userData.role || 'Homeowner / Individual Builder',
-        firmName: userData.firmName || '',
-        password: userData.password,
-        avatar: userData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
-        isAdmin: false,
-        hasSelectedPlan: false
-      };
-
-      globalUsers = [...globalUsers, newUser];
-      globalAuth = {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-        phone: newUser.phone,
-        role: newUser.role,
-        firmName: newUser.firmName,
-        avatar: newUser.avatar,
-        isAdmin: false,
-        hasSelectedPlan: false
-      };
-      globalSub = {
-        ...globalSub,
-        isPlanConfirmed: false
-      };
-      notify();
-      return { success: true, user: globalAuth };
+      return { success: false, error: err.message || 'Unable to create account. Please try again.' };
     }
   };
 
@@ -474,25 +365,40 @@ export function useEstimateStore() {
       pro_ai: 'Pro AI Plan (₹8,999/mo)',
       enterprise: 'Enterprise Plan'
     };
+    if (planId === 'free') {
+      globalSub = {
+        planId,
+        name: planNames.free,
+        billingCycle,
+        status: 'active',
+        renewsAt: 'Never',
+        isPlanConfirmed: true
+      };
+      if (globalAuth) {
+        globalAuth = { ...globalAuth, hasSelectedPlan: true };
+      }
+      notify();
+      try {
+        await apiRequest('/api/subscriptions/me', {
+          method: 'PATCH',
+          body: JSON.stringify({ planId, billingCycle })
+        });
+      } catch (e) {
+        return { success: false, error: e.message };
+      }
+      return { success: true };
+    }
+
     globalSub = {
       planId,
       name: planNames[planId] || 'Professional Plan',
       billingCycle,
-      status: 'active',
-      renewsAt: billingCycle === 'yearly' ? 'September 1, 2027' : 'October 1, 2026',
-      isPlanConfirmed: true
+      status: 'pending',
+      isPlanConfirmed: false,
+      pendingPayment: true
     };
-    if (globalAuth) {
-      globalAuth = { ...globalAuth, hasSelectedPlan: true };
-    }
     notify();
-
-    try {
-      await apiRequest('/api/subscriptions/me', {
-        method: 'PATCH',
-        body: JSON.stringify({ planId, billingCycle })
-      });
-    } catch (e) {}
+    return { success: false, error: 'Payment approval is required before activating a paid plan.' };
   };
 
   const submitPayment = async ({ planId, planName, amount, screenshotUrl, screenshotFile, notes }) => {

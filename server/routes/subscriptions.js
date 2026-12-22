@@ -24,6 +24,12 @@ router.get('/me', requireAuth, async (req, res) => {
 router.patch('/me', requireAuth, async (req, res) => {
   try {
     const { planId, billingCycle } = req.body;
+    if (planId !== 'free') {
+      return res.status(400).json({
+        success: false,
+        error: 'Paid plans must be activated only after payment approval'
+      });
+    }
     const planNames = {
       free: 'FREE Plan',
       pro: 'Professional Plan (₹4,999/mo)',

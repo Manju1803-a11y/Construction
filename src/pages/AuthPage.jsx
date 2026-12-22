@@ -23,7 +23,7 @@ export function AuthPage({ onAuthSuccess }) {
 
   // Login inputs
   const [loginIdentifier, setLoginIdentifier] = useState('rahul.architect@buildiqo.ai');
-  const [loginPassword, setLoginPassword] = useState('password123');
+  const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
@@ -39,6 +39,7 @@ export function AuthPage({ onAuthSuccess }) {
 
   // Admin Passcode Modal
   const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('');
   const [adminPasscode, setAdminPasscode] = useState('');
   const [adminError, setAdminError] = useState('');
 
@@ -112,15 +113,11 @@ export function AuthPage({ onAuthSuccess }) {
   const handleQuickDemo = (roleType) => {
     setErrorMsg('');
     if (roleType === 'architect') {
-      setLoginIdentifier('rahul.architect@buildiqo.ai');
-      setLoginPassword('password123');
-      const res = login('rahul.architect@buildiqo.ai', 'password123');
-      if (res.success && onAuthSuccess) onAuthSuccess(res.user);
+      setMode('register');
+      setRegRole('Architect / Structural Designer');
     } else if (roleType === 'homeowner') {
-      setLoginIdentifier('priya.patel@gmail.com');
-      setLoginPassword('password123');
-      const res = login('priya.patel@gmail.com', 'password123');
-      if (res.success && onAuthSuccess) onAuthSuccess(res.user);
+      setMode('register');
+      setRegRole('Homeowner / Individual Builder');
     }
   };
 
@@ -266,7 +263,7 @@ export function AuthPage({ onAuthSuccess }) {
                   </label>
                   <button
                     type="button"
-                    onClick={() => alert('Demo accounts: Password is "password123"')}
+                    onClick={() => setErrorMsg('Create an account using the registration form.')}
                     className="text-[11px] text-blue-600 hover:text-blue-800 font-bold"
                   >
                     Forgot Password?
@@ -526,7 +523,7 @@ export function AuthPage({ onAuthSuccess }) {
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              This portal is restricted to the platform owner to inspect customer requirements, leads, and billing. Please enter your <strong>Admin Master Passcode</strong>.
+              This portal is restricted to the platform owner. Sign in with the owner account configured on the server.
             </p>
 
             {adminError && (
@@ -537,23 +534,36 @@ export function AuthPage({ onAuthSuccess }) {
             )}
 
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                if (adminPasscode === 'admin123' || adminPasscode === 'BuildiqoAdmin@2026#' || adminPasscode === 'admin') {
-                  const res = login('admin@buildiqo.ai', 'admin123');
-                  if (res.success) {
-                    setShowAdminModal(false);
-                    if (onAuthSuccess) onAuthSuccess(res.user);
-                  }
+                setAdminError('');
+                const res = await login(adminEmail, adminPasscode);
+                if (res.success) {
+                  setShowAdminModal(false);
+                  if (onAuthSuccess) onAuthSuccess(res.user);
                 } else {
-                  setAdminError('Access Denied: Invalid Admin Security Master Passcode.');
+                  setAdminError(res.error || 'Access Denied: Invalid administrator credentials.');
                 }
               }}
               className="space-y-4"
             >
               <div>
                 <label className="text-xs font-bold text-slate-800 mb-1.5 block">
-                  Admin Master Passcode / Secret Key
+                  Administrator Email
+                </label>
+                <input
+                  type="email"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  placeholder="owner@example.com"
+                  className="w-full px-3.5 py-2.5 text-xs font-bold text-slate-900 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50"
+                  autoFocus
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-800 mb-1.5 block">
+                  Administrator Password
                 </label>
                 <input
                   type="password"

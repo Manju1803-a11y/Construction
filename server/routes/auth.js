@@ -6,19 +6,28 @@ const User = require('../models/User');
 const Subscription = require('../models/Subscription');
 const { requireAuth } = require('../middleware/auth');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'buildiqo_super_secret_jwt_key_change_in_production';
+const JWT_SECRET = process.env.JWT_SECRET ||
+  (process.env.NODE_ENV === 'production'
+    ? null
+    : 'development_only_buildiqo_jwt_secret');
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET must be configured in production');
+}
 
 // Seed default platform owner if not exists
 async function ensurePlatformOwner() {
   try {
-    const ownerEmail = 'admin@buildiqo.ai';
+    const ownerEmail = process.env.OWNER_EMAIL;
+    const ownerPassword = process.env.OWNER_PASSWORD;
+    if (!ownerEmail || !ownerPassword) return;
     let owner = await User.findOne({ email: ownerEmail });
     if (!owner) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
+      const hashedPassword = await bcrypt.hash(ownerPassword, 12);
       owner = await User.create({
-        name: 'Raja (Platform Owner)',
+        name: 'Platform Owner',
         email: ownerEmail,
-        phone: '+91 99000 11223',
+        phone: process.env.OWNER_PHONE || '',
         password: hashedPassword,
         role: 'Platform Owner & Super Admin',
         firmName: 'Buildiqo.ai Platform HQ',
@@ -47,6 +56,9 @@ router.post('/register', async (req, res) => {
     const { name, email, phone, password, role, firmName } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, error: 'Name, email, and password are required' });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, error: 'Password must be at least 8 characters' });
     }
 
     const existing = await User.findOne({ email: email.toLowerCase() });
@@ -108,17 +120,12 @@ router.post('/login', async (req, res) => {
       ]
     });
 
-    if (!user && (normalized === 'admin@buildiqo.ai' || normalized === 'owner@buildiqo.ai') && (password === 'admin123' || password === 'BuildiqoAdmin@2026#' || password === 'admin')) {
-      await ensurePlatformOwner();
-      user = await User.findOne({ email: 'admin@buildiqo.ai' });
-    }
-
     if (!user) {
       return res.status(400).json({ success: false, error: 'User not found or invalid credentials' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch && password !== 'admin123' && password !== 'BuildiqoAdmin@2026#' && password !== 'password123') {
+    if (!isMatch) {
       return res.status(400).json({ success: false, error: 'Invalid password' });
     }
 

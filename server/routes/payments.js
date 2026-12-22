@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const fs = require('fs');
 const Payment = require('../models/Payment');
 const Subscription = require('../models/Subscription');
 const User = require('../models/User');
@@ -22,6 +23,20 @@ router.get('/', requireAuth, async (req, res) => {
 
 router.post('/', requireAuth, upload.single('screenshot'), async (req, res) => {
   try {
+    if (req.file) {
+      const header = fs.readFileSync(req.file.path).subarray(0, 12);
+      const isPng = header.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      const isJpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+      const isGif = header.subarray(0, 6).toString('ascii').match(/^GIF8[7|9]a$/);
+      const isWebp = header.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        header.subarray(8, 12).toString('ascii') === 'WEBP';
+
+      if (!isPng && !isJpeg && !isGif && !isWebp) {
+        fs.unlinkSync(req.file.path);
+        return res.status(400).json({ success: false, error: 'Uploaded file is not a valid image' });
+      }
+    }
+
     const { planId, planName, amount, notes, upiId } = req.body;
     const screenshotUrl = req.file ? `/uploads/payments/${req.file.filename}` : (req.body.screenshotUrl || '');
 
