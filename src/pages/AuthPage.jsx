@@ -56,10 +56,10 @@ export function AuthPage({ onAuthSuccess }) {
     );
   };
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    const res = login(loginIdentifier, loginPassword);
+    const res = await login(loginIdentifier, loginPassword);
     if (res.success) {
       if (onAuthSuccess) onAuthSuccess(res.user);
     } else {
@@ -67,7 +67,7 @@ export function AuthPage({ onAuthSuccess }) {
     }
   };
 
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -91,7 +91,7 @@ export function AuthPage({ onAuthSuccess }) {
       return;
     }
 
-    const res = register({
+    const res = await register({
       name: regName,
       email: regEmail,
       phone: regPhone,
